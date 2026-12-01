@@ -18,6 +18,14 @@ class RazorpayPaymentController extends Controller
 {
     protected bool $isTest = false;  // true = test | false = live
 
+    private const WALLET_BONUS_PERCENT = [
+        20000 => 100,
+        50000 => 50,
+        100000 => 5,
+        200000 => 10,
+        300000 => 10,
+    ];
+
     private const QUESTION_PACKS = [
         'silver' => [
             'name' => 'Silver', 'questions' => 5, 'original_price' => 19.99,
@@ -55,6 +63,7 @@ class RazorpayPaymentController extends Controller
         $user = $request->user();
         $amount = round((float) $validated['amount'], 2);
         $amountSubunits = (int) round($amount * 100);
+        $bonusSubunits = intdiv($amountSubunits * (self::WALLET_BONUS_PERCENT[$amountSubunits] ?? 0), 100);
         $receipt = 'wlt_' . $user->id . '_' . Str::lower(Str::random(16));
 
         try {
@@ -82,6 +91,7 @@ class RazorpayPaymentController extends Controller
                     'purpose' => 'wallet_recharge',
                     'amount' => $amount,
                     'amount_subunits' => $amountSubunits,
+                    'bonus_subunits' => $bonusSubunits,
                     'currency' => 'INR',
                 ],
                 'payment_response_data' => ['order' => ['id' => $order['id']]],
@@ -91,6 +101,8 @@ class RazorpayPaymentController extends Controller
                 'status' => true,
                 'order_id' => $order['id'],
                 'amount' => $amount,
+                'bonus_amount' => $bonusSubunits / 100,
+                'credited_amount' => ($amountSubunits + $bonusSubunits) / 100,
                 'currency' => 'INR',
             ]);
         } catch (\Throwable $e) {
@@ -368,7 +380,8 @@ class RazorpayPaymentController extends Controller
                 $wallet = Wallet::whereKey($wallet->id)->lockForUpdate()->firstOrFail();
                 $before = (float) $wallet->balance;
                 $amount = (float) $stored->amount;
-                $after = round($before + $amount, 2);
+                $bonus = (int) ($metadata['bonus_subunits'] ?? 0) / 100;
+                $after = round($before + $amount + $bonus, 2);
 
                 WalletRecharge::create([
                     'wallet_id' => $wallet->id,
@@ -417,6 +430,8 @@ class RazorpayPaymentController extends Controller
                 'data' => [
                     'amount' => (float) $result['amount'],
                     'currency' => 'INR',
+                    'bonus_amount' => (int) ($metadata['bonus_subunits'] ?? 0) / 100,
+                    'credited_amount' => round((float) $result['amount'] + (int) ($metadata['bonus_subunits'] ?? 0) / 100, 2),
                     'balance' => (float) $result['balance'],
                 ],
             ]);
