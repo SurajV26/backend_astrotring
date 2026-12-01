@@ -10,7 +10,6 @@ use App\Models\AiChatMessage;
 use App\Models\AiChatTransaction;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class WalletApiController extends Controller
 {
@@ -242,46 +241,12 @@ class WalletApiController extends Controller
         ]);
     }
 
-    public function recharge(Request $request)
+    public function recharge()
     {
-        $request->validate([
-            'amount' => 'required|numeric|min:1',
-            'payment_method' => 'required|in:upi,card,netbanking',
-            'gateway_txn_id' => 'nullable|string|max:255',
-        ]);
-
-        $user = auth()->user();
-
-        DB::transaction(function () use ($request, $user) {
-
-            $wallet = Wallet::where('user_id', $user->id)
-                ->lockForUpdate()
-                ->firstOrCreate(['user_id' => $user->id]);
-
-            $before = $wallet->balance;
-            $amount = $request->amount;
-
-            $wallet->balance += $amount;
-            $wallet->total_added += $amount;
-            $wallet->last_recharge_amount = $amount;
-            $wallet->last_recharge_at = now();
-            $wallet->save();
-
-            WalletRecharge::create([
-                'wallet_id'      => $wallet->id,
-                'amount'         => $amount,
-                'balance_before' => $before,
-                'balance_after'  => $wallet->balance,
-                'payment_method' => $request->payment_method,
-                'gateway_txn_id' => $request->gateway_txn_id,
-                'recharged_at'   => now(),
-            ]);
-        });
-
         return response()->json([
-            'success' => true,
-            'message' => 'Wallet recharged successfully'
-        ], 201);
+            'success' => false,
+            'message' => 'Create a Razorpay order and verify the captured payment to recharge your wallet.',
+        ], 422);
     }
 
     public function rechargeHistory(Request $request)
