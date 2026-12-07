@@ -16,6 +16,7 @@ class AiAstrologer extends Model
     protected $fillable = [
         'name',
         'slug',
+        'gender',
         'image',
         'chat_price',
         'experience',
@@ -28,6 +29,13 @@ class AiAstrologer extends Model
         'chat_price' => 'decimal:2',
         'status' => 'boolean',
     ];
+
+    public function imageUrl(): ?string
+    {
+        return $this->image
+            ? asset('storage/aiAstrologers/' . rawurlencode(basename($this->image)))
+            : null;
+    }
 
     public function expertises()
     {

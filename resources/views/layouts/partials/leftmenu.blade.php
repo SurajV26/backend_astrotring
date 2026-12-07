@@ -56,6 +56,12 @@
                         </a>
                     </li>
                     <li>
+                        <a href="{{ route('admin.ai_astrologers.index') }}" class="waves-effect">
+                            <i class="bx bx-bot"></i>
+                            <span>AI Astrologers</span>
+                        </a>
+                    </li>
+                    <li>
                         <a href="{{ route('admin.users.index') }}">
                             <i class="bx bx-user"></i>
                             <span>Users</span>
@@ -169,7 +175,11 @@
                 @endif --}}
 
                     {{-- USERS --}}
-                    @if ($user->hasAccess('astrologers') || $user->hasAccess('users') || $user->hasAccess('payouts'))
+                    @if (
+                        $user->hasAccess('astrologers') ||
+                            $user->hasAccess('ai_astrologers') ||
+                            $user->hasAccess('users') ||
+                            $user->hasAccess('payouts'))
                         <li class="menu-title">Astrologers & Users</li>
                     @endif
 
@@ -178,6 +188,15 @@
                             <a href="{{ route('admin.astrologers.index') }}">
                                 <i class="bx bx-user-circle"></i>
                                 <span>Astrologers</span>
+                            </a>
+                        </li>
+                    @endif
+
+                    @if ($user->hasAccess('ai_astrologers'))
+                        <li>
+                            <a href="{{ route('admin.ai_astrologers.index') }}">
+                                <i class="bx bx-bot"></i>
+                                <span>AI Astrologers</span>
                             </a>
                         </li>
                     @endif
