@@ -7,6 +7,7 @@ use App\Models\UserAstrologyChart;
 use App\Models\User;
 use App\Helpers\AstrologyChartExtractor;
 use App\Models\AiChatMessage;
+use App\Models\AiChatSetting;
 use App\Models\AiChatSession;
 use App\Models\AiAstrologer;
 use App\Models\AiAstrologerExpertise;
@@ -22,10 +23,6 @@ use Throwable;
 
 class AiChatApiController extends Controller
 {
-    private const FREE_MESSAGES_ALLOWED = 1;
-    private const MINIMUM_CHAT_START_BALANCE = 50.00;
-    private const CHAT_IDLE_TIMEOUT_SECONDS = 180;
-
     private OpenAiService $openAiService;
 
     public function __construct(OpenAiService $openAiService)
@@ -146,7 +143,7 @@ class AiChatApiController extends Controller
         // Billing starts only through startChat().
         $user = User::find($session->user_id);
         $freeMessagesUsed = $user ? $this->countUserFreeMessages($user) : (int) $session->free_messages_used;
-        $freeLimit = $this->getFreeMessageLimit();
+        $freeLimit = AiChatSetting::current()->free_messages;
 
         $session->update([
             'status' => 'active',
@@ -171,7 +168,7 @@ class AiChatApiController extends Controller
     private function createNewSession(User $user, AiAstrologer $astrologer, AiAstrologerExpertise $expertise): JsonResponse
     {
         $freeMessagesUsed = $this->countUserFreeMessages($user);
-        $freeLimit = $this->getFreeMessageLimit();
+        $freeLimit = AiChatSetting::current()->free_messages;
 
         $session = AiChatSession::create([
             'user_id' => $user->id,
@@ -341,8 +338,12 @@ class AiChatApiController extends Controller
                 );
             }
 
+            $settings = AiChatSetting::current();
+            $freeLimit = $settings->free_messages;
+            $idleTimeoutSeconds = $settings->idle_timeout_seconds;
+
             /*
-             * Do not allow a message to sneak in after the 3-minute
+             * Do not accept a message after the configured
              * inactivity deadline when the scheduler has not run yet.
              * Only USER activity resets this timer.
              */
@@ -362,7 +363,7 @@ class AiChatApiController extends Controller
                     $lastUserActivityAt = $activeSince->copy();
                 }
 
-                if ($lastUserActivityAt->copy()->addSeconds(180)->lte(now())) {
+                if ($lastUserActivityAt->copy()->addSeconds($idleTimeoutSeconds)->lte(now())) {
                     $stoppedAt = now();
 
                     $session->update([
@@ -380,7 +381,7 @@ class AiChatApiController extends Controller
                         'session_closed' => false,
                         'session_id' => $session->id,
                         'type' => 'session_closed',
-                        'message' => 'Your chat session was automatically closed because there was no message from you for 3 minutes.',
+                        'message' => "Your chat session was automatically closed after {$idleTimeoutSeconds} seconds without a message from you.",
                         'chat_active_since' => null,
                         'chat_last_seen_at' => $stoppedAt,
                         'session_closed_at' => null,
@@ -460,7 +461,7 @@ class AiChatApiController extends Controller
                     $freeMessagesUsedFinal = $this->countUserFreeMessages($user);
                     $freeMessagesRemaining = max(
                         0,
-                        $this->getFreeMessageLimit() - $freeMessagesUsedFinal
+                        $freeLimit - $freeMessagesUsedFinal
                     );
 
                     return response()->json([
@@ -685,11 +686,25 @@ class AiChatApiController extends Controller
                 );
             }
 
-            $freeLimit = $this->getFreeMessageLimit();
             $freeMessagesUsed = $this->countUserFreeMessages($user);
 
-            // Out-of-scope messages never consume the one free answer.
+            // Out-of-scope messages do not use the free allowance.
             $isFree = !$scopeLimited && ($freeMessagesUsed < $freeLimit);
+
+            if ($isFree && !$session->chat_active_since) {
+                $wallet = $user->wallet;
+                $walletBalance = round((float) ($wallet?->balance ?? 0), 2);
+
+                if (!$wallet || $walletBalance < (float) $settings->minimum_start_balance) {
+                    DB::rollBack();
+
+                    return $this->insufficientStartBalance(
+                        $settings,
+                        $walletBalance,
+                        $this->getChatPricePerMinute($session)
+                    );
+                }
+            }
 
             if (!$scopeLimited && !$isFree) {
                 $billingError = $this->checkChatBalance($user, $session);
@@ -955,17 +970,6 @@ class AiChatApiController extends Controller
         }
     }
 
-    private function getFreeMessageLimit(): int
-    {
-        return max(
-            0,
-            (int) config(
-                'services.ai_chat.free_messages',
-                env('AI_CHAT_FREE_MESSAGES', self::FREE_MESSAGES_ALLOWED)
-            )
-        );
-    }
-
     private function getChatPricePerMinute(AiChatSession $session): float
     {
         return max(
@@ -980,6 +984,21 @@ class AiChatApiController extends Controller
             (float) optional($user->wallet)->balance,
             2
         );
+    }
+
+    private function insufficientStartBalance(
+        AiChatSetting $settings,
+        float $walletBalance,
+        float $pricePerMinute
+    ): JsonResponse {
+        return response()->json([
+            'status' => false,
+            'type' => 'insufficient_balance',
+            'message' => "Minimum ₹{$settings->minimum_start_balance} wallet balance is required to start chat. Please recharge your wallet to continue.",
+            'required_balance' => (float) $settings->minimum_start_balance,
+            'wallet_balance' => $walletBalance,
+            'price_per_minute' => $pricePerMinute,
+        ], 422);
     }
 
 
@@ -1194,8 +1213,8 @@ class AiChatApiController extends Controller
      *
      * - Billing is processed every minute.
      * - User inactivity is measured from the last USER message.
-     * - If there is no user message for 3 minutes, the chat is automatically closed.
-     * - Auto-close settles only the time actually used, up to the 3-minute
+     * - If there is no user message during the configured timeout, the chat closes.
+     * - Auto-close settles only the time actually used, up to the
      *   inactivity deadline. It never charges beyond that deadline.
      */
     public function processActiveChatBilling(): array
@@ -1210,7 +1229,7 @@ class AiChatApiController extends Controller
             'errors' => 0,
         ];
 
-        $idleTimeoutSeconds = self::CHAT_IDLE_TIMEOUT_SECONDS;
+        $idleTimeoutSeconds = AiChatSetting::current()->idle_timeout_seconds;
 
         Log::info('AI_CHAT_BILLING_RUN_STARTED');
 
@@ -1303,7 +1322,7 @@ class AiChatApiController extends Controller
 
                             /*
                              * IMPORTANT:
-                             * Only USER messages reset the 3-minute inactivity timer.
+                             * Only USER messages reset the inactivity timer.
                              * Assistant messages, heartbeat and frontend polling do not.
                              */
                             $lastUserMessage = AiChatMessage::where('session_id', $session->id)
@@ -1328,7 +1347,7 @@ class AiChatApiController extends Controller
 
                             /*
                              * If auto-close is due, settle only up to the exact
-                             * 3-minute inactivity deadline. Never charge time
+                             * inactivity deadline. Never charge time
                              * after that deadline.
                              */
                             $billingUntil = $autoCloseDue
@@ -1414,7 +1433,7 @@ class AiChatApiController extends Controller
                             }
 
                             /*
-                             * Three minutes without a USER message:
+                             * At the inactivity deadline:
                              * stop only the current chat/billing period.
                              * The permanent session remains active and reusable.
                              * The next status API call will return
@@ -1548,7 +1567,7 @@ class AiChatApiController extends Controller
             ? (int) floor($walletBalance / $pricePerMinute)
             : 0;
 
-        $idleTimeoutSeconds = 180;
+        $idleTimeoutSeconds = AiChatSetting::current()->idle_timeout_seconds;
         $lastUserMessage = AiChatMessage::where('session_id', $session->id)
             ->where('sender', 'user')
             ->latest('id')
@@ -1660,7 +1679,10 @@ class AiChatApiController extends Controller
                 );
             }
 
-            $freeLimit = $this->getFreeMessageLimit();
+            $settings = AiChatSetting::current();
+            $freeLimit = $settings->free_messages;
+            $minimumStartBalance = (float) $settings->minimum_start_balance;
+            $idleTimeoutSeconds = $settings->idle_timeout_seconds;
             $freeMessagesUsed = $this->countUserFreeMessages($user);
 
             // Never restart an already running billing period.
@@ -1683,10 +1705,6 @@ class AiChatApiController extends Controller
                 ]);
             }
 
-            // Chat can start only when the user has at least ₹80.
-            // This applies even when the first question is free.
-            $minimumStartBalance = self::MINIMUM_CHAT_START_BALANCE;
-
             $wallet = $user->wallet()
                 ->lockForUpdate()
                 ->first();
@@ -1698,23 +1716,16 @@ class AiChatApiController extends Controller
             if (!$wallet || $walletBalance < $minimumStartBalance) {
                 DB::rollBack();
 
-                return response()->json([
-                    'status' => false,
-                    'type' => 'insufficient_balance',
-                    'message' => 'Minimum ₹50 wallet balance is required to start chat. Please recharge your wallet to continue.',
-                    'required_balance' => $minimumStartBalance,
-                    'wallet_balance' => $walletBalance,
-                    'price_per_minute' => $pricePerMinute,
-                ], 422);
+                return $this->insufficientStartBalance($settings, $walletBalance, $pricePerMinute);
             }
 
-            // First-time user can enter and consume the one free question.
+            // A user with free questions remaining can enter before paid billing starts.
             if ($freeMessagesUsed < $freeLimit) {
                 DB::commit();
 
                 return response()->json([
                     'status' => true,
-                    'message' => 'Chat started successfully. Your first question is free.',
+                    'message' => 'Chat started successfully. You have free questions remaining.',
                     'session_id' => $session->id,
                     'chat_started' => true,
                     'chat_active' => false,
@@ -1733,7 +1744,7 @@ class AiChatApiController extends Controller
 
             // Paid chat also needs enough balance for its first paid minute.
             $requiredStartBalance = max(
-                self::MINIMUM_CHAT_START_BALANCE,
+                $minimumStartBalance,
                 $pricePerMinute
             );
 
@@ -1747,7 +1758,7 @@ class AiChatApiController extends Controller
                 return response()->json([
                     'status' => false,
                     'type' => 'insufficient_balance',
-                    'message' => 'Minimum ₹50 wallet balance is required to start chat, and the wallet must also cover the first paid minute.',
+                    'message' => "Minimum ₹{$settings->minimum_start_balance} wallet balance is required to start chat, and the wallet must also cover the first paid minute.",
                             'required_balance' => $requiredStartBalance,
                     'wallet_balance' => $walletBalance,
                     'available_paid_minutes' => $availablePaidMinutes,
@@ -1806,11 +1817,9 @@ class AiChatApiController extends Controller
                 'chat_billed_minutes' => (int) $session->chat_billed_minutes,
                 'total_amount' => (float) $session->total_amount,
 
-                'idle_timeout_seconds' => self::CHAT_IDLE_TIMEOUT_SECONDS,
-                'idle_remaining_seconds' => self::CHAT_IDLE_TIMEOUT_SECONDS,
-                'auto_close_at' => $now->copy()->addSeconds(
-                    self::CHAT_IDLE_TIMEOUT_SECONDS
-                ),
+                'idle_timeout_seconds' => $idleTimeoutSeconds,
+                'idle_remaining_seconds' => $idleTimeoutSeconds,
+                'auto_close_at' => $now->copy()->addSeconds($idleTimeoutSeconds),
             ]);
         } catch (Throwable $e) {
             DB::rollBack();

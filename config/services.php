@@ -56,7 +56,7 @@ return [
 
     'ai_chat' => [
         'price' => env('AI_CHAT_PRICE', 1),
-        'free_messages' => env('AI_CHAT_FREE_MESSAGES', 3),
+        'free_messages' => env('AI_CHAT_FREE_MESSAGES', 1),
     ],
 
     'jhora' => [

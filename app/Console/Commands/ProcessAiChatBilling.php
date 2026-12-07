@@ -10,7 +10,7 @@ class ProcessAiChatBilling extends Command
 {
     protected $signature = 'ai-chat:process-billing';
 
-    protected $description = 'Process AI chat minute billing and automatically close inactive chats after 3 minutes';
+    protected $description = 'Process AI chat minute billing and close chats after the configured inactivity timeout';
 
     public function handle(AiChatApiController $controller): int
     {

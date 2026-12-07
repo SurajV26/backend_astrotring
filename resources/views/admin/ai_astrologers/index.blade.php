@@ -8,6 +8,13 @@
             <div class="page-title-box d-sm-flex align-items-center justify-content-between">
                 <h4 class="mb-sm-0 font-size-18">AI Astrologers</h4>
                 <div class="page-title-right">
+                    @if ($admin->isSuperAdmin())
+                        <a href="{{ route('admin.ai_astrologers.chat_settings.index') }}"
+                            data-href="{{ route('admin.ai_astrologers.chat_settings.index') }}"
+                            data-target="#lgRemoteModal" class="btn btn-dark waves-effect open-remote-modal">
+                            <i class="bx bx-cog"></i> Chat Settings
+                        </a>
+                    @endif
                     <a href="{{ route('admin.ai_astrologers.create.index') }}"
                         data-href="{{ route('admin.ai_astrologers.create.index') }}" data-target="#lgRemoteModal"
                         class="btn btn-soft-info waves-effect waves-light open-remote-modal">
@@ -176,7 +183,7 @@
                 table.ajax.reload();
             });
 
-            $('#lgRemoteModal').on('submit', '#ai-astrologer-form', function(event) {
+            $('#lgRemoteModal').on('submit', '.ai-astrologer-form', function(event) {
                 event.preventDefault();
 
                 const form = this;
@@ -201,23 +208,22 @@
                     processData: false,
                     contentType: false
                 }).done(function(response) {
-                    const {
-                        id,
-                        name
-                    } = response.astrologer;
-                    const options = astrologerFilter[0].options;
-                    const option = Array.from(options).find(option => option.value === String(id));
+                    if (response.astrologer) {
+                        const { id, name } = response.astrologer;
+                        const options = astrologerFilter[0].options;
+                        const option = Array.from(options).find(option => option.value === String(id));
 
-                    if (option) {
-                        option.replaceWith(new Option(name, id, false, option.selected));
-                    } else {
-                        astrologerFilter.append(new Option(name, id));
+                        if (option) {
+                            option.replaceWith(new Option(name, id, false, option.selected));
+                        } else {
+                            astrologerFilter.append(new Option(name, id));
+                        }
+                        astrologerFilter.trigger('change.select2');
+                        table.ajax.reload(null, false);
                     }
-                    astrologerFilter.trigger('change.select2');
-                    table.ajax.reload(null, false);
 
                     const notify = () => showToastr('success', response.message);
-                    if (modal.find('#ai-astrologer-form')[0] === form && modal.hasClass('show')) {
+                    if (modal.find('.ai-astrologer-form')[0] === form && modal.hasClass('show')) {
                         modal.one('hidden.bs.modal', notify).modal('hide');
                     } else {
                         notify();
@@ -242,7 +248,7 @@
 
                     const message = xhr.status === 419 ?
                         'Your session expired. Reload the page and try again.' :
-                        'Could not save the AI astrologer. Please try again.';
+                        'Could not save your changes. Please try again.';
                     formError.removeClass('d-none').text(message);
                 }).always(function() {
                     submitButton.prop('disabled', false);
