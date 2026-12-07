@@ -11,6 +11,7 @@ use App\Models\WalletTransaction;
 use App\Models\CallSession;
 use App\Models\AiChatSession;
 use App\Models\AiChatMessage;
+use App\Models\AiChatSetting;
 use App\Models\AiChatTransaction;
 use App\Models\AiAstrologer;
 use App\Models\AiAstrologerExpertise;
@@ -21,6 +22,7 @@ use App\Models\Country;
 use App\Models\State;
 use App\Models\City;
 use App\Models\PinCode;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 
@@ -51,7 +53,9 @@ class UserController extends AdminController
     // }
     public function getList(Request $request)
     {
-        $list = User::where('type', 'user')
+        $freeLimit = AiChatSetting::current()->free_messages;
+        $list = $this->withAiUsage(User::query()->with('wallet:id,user_id,balance'))
+            ->where('type', 'user')
 
             ->when(
                 $request->user_id !== null && $request->user_id !== '',
@@ -94,6 +98,7 @@ class UserController extends AdminController
 
                 return '₹ ' . number_format($wallet, 2);
             })
+            ->addColumn('ai_usage', fn (User $user) => $this->aiUsage($user, $freeLimit))
 
             ->rawColumns([
                 'code_name',
@@ -101,6 +106,36 @@ class UserController extends AdminController
             ])
 
             ->make(true);
+    }
+
+    private function withAiUsage(Builder $query): Builder
+    {
+        return $query->withCount([
+            'aiChatSessions as ai_session_count',
+            'aiChatMessages as ai_free_used' => fn ($query) => $query->where('sender', 'user')->where('is_free', true),
+        ])->withSum('aiChatSessions as ai_paid_amount', 'total_amount')
+            ->withExists([
+                'aiChatTransactions as ai_has_debits' => fn ($query) => $query->where('type', 'debit')->where('amount', '>', 0),
+                'aiChatSessions as ai_has_paid_sessions' => fn ($query) => $query->where('paid_messages', '>', 0),
+            ]);
+    }
+
+    private function aiUsage(User $user, int $freeLimit): array
+    {
+        $freeUsed = (int) $user->ai_free_used;
+        $freeExhausted = $freeUsed >= $freeLimit;
+        $paidAmount = (float) $user->ai_paid_amount;
+
+        return [
+            'tier' => $freeExhausted ? 'Paid' : 'Free',
+            'free_used' => $freeUsed,
+            'free_limit' => $freeLimit,
+            'free_exhausted' => $freeExhausted,
+            'paid_used' => $paidAmount > 0 || $user->ai_has_debits || $user->ai_has_paid_sessions,
+            'paid_amount' => $paidAmount,
+            'sessions_count' => (int) $user->ai_session_count,
+            'wallet_balance' => $user->wallet?->balance,
+        ];
     }
 
     public function getCreate(Request $request)
@@ -583,7 +618,7 @@ class UserController extends AdminController
 
     public function getView(Request $request, $id)
     {
-        $user = User::with([
+        $user = $this->withAiUsage(User::with([
             'wallet',
             'reviews.astrologer:id,name,code',
             'aiAstrologerReviews' => function ($query) {
@@ -591,9 +626,10 @@ class UserController extends AdminController
                     ->with('astrologer:id,name,slug,image')
                     ->latest();
             },
-        ])
+        ]))
             ->where('type', 'user')
             ->findOrFail($id);
+        $aiUsage = $this->aiUsage($user, AiChatSetting::current()->free_messages);
 
         /* ================= CALL SUMMARY ================= */
 
@@ -781,6 +817,7 @@ class UserController extends AdminController
 
         return view('admin.users.view', compact(
             'user',
+            'aiUsage',
             'callSummary',
             'aiChatSummary',
             'totalQuestions',
