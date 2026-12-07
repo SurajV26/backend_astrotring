@@ -38,6 +38,7 @@
             ['key' => 'ai_astrologers', 'label' => 'AI Astrologers', 'icon' => 'fas fa-robot'],
             ['key' => 'users', 'label' => 'Users', 'icon' => 'fas fa-users'],
             ['key' => 'payouts', 'label' => 'Payouts', 'icon' => 'fas fa-wallet'],
+            ['key' => 'wallet_recharge_bonuses', 'label' => 'Wallet Recharge Bonus', 'icon' => 'fas fa-gift'],
             ['key' => 'blog_categories', 'label' => 'Blog Category', 'icon' => 'fas fa-layer-group'],
             ['key' => 'blogs', 'label' => 'Blogs', 'icon' => 'fas fa-blog'],
             ['key' => 'astro_banners', 'label' => 'Astro Banner', 'icon' => 'fas fa-image'],

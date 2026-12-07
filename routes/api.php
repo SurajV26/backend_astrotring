@@ -102,6 +102,8 @@ Route::get('blogs/{id}', [BlogApiController::class, 'show']);
 // BANNERS
 Route::get('banners', [BannerApiController::class, 'index']);
 
+Route::get('razorpay/wallet-recharge-bonuses', [RazorpayPaymentController::class, 'walletRechargeBonuses']);
+
 
 /*
 |--------------------------------------------------------------------------
