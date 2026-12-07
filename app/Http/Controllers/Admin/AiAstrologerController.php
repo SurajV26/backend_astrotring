@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\AdminController;
 use App\Models\AiAstrologer;
+use App\Models\AiChatSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -51,6 +52,28 @@ class AiAstrologerController extends AdminController
         return view('admin.ai_astrologers.create', [
             'astrologer' => new AiAstrologer(['chat_price' => 0, 'status' => true]),
         ]);
+    }
+
+    public function getChatSettings(Request $request)
+    {
+        abort_unless($request->user()->isSuperAdmin(), 403);
+
+        return view('admin.ai_astrologers.chat_settings', ['settings' => AiChatSetting::current()]);
+    }
+
+    public function postChatSettings(Request $request)
+    {
+        abort_unless($request->user()->isSuperAdmin(), 403);
+
+        $attributes = $request->validate([
+            'free_messages' => ['required', 'integer', 'min:0', 'max:4294967295'],
+            'minimum_start_balance' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            'idle_timeout_seconds' => ['required', 'integer', 'min:1', 'max:4294967295'],
+        ]);
+
+        AiChatSetting::saveCurrent($attributes);
+
+        return response()->json(['message' => 'AI chat settings updated successfully.']);
     }
 
     public function getSlugPreview(Request $request, ?AiAstrologer $astrologer = null)
