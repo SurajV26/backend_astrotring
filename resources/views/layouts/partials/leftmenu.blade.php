@@ -74,6 +74,14 @@
                         </a>
                     </li>
 
+                    <li class="menu-title">WALLET</li>
+                    <li>
+                        <a href="{{ route('admin.wallet_recharge_bonuses.index') }}" class="waves-effect">
+                            <i class="bx bx-gift"></i>
+                            <span>Wallet Recharge Bonus</span>
+                        </a>
+                    </li>
+
                     <li class="menu-title">BLOG</li>
 
                     <li>
@@ -215,6 +223,16 @@
                             <a href="{{ route('admin.payouts.index') }}">
                                 <i class="bx bx-money"></i>
                                 <span>Payout Requests</span>
+                            </a>
+                        </li>
+                    @endif
+
+                    @if ($user->isEmployee() && $user->hasAccess('wallet_recharge_bonuses'))
+                        <li class="menu-title">Wallet</li>
+                        <li>
+                            <a href="{{ route('admin.wallet_recharge_bonuses.index') }}" class="waves-effect">
+                                <i class="bx bx-gift"></i>
+                                <span>Wallet Recharge Bonus</span>
                             </a>
                         </li>
                     @endif

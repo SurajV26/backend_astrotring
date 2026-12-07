@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletRecharge;
+use App\Models\WalletRechargeBonus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,14 +18,6 @@ use Razorpay\Api\Api;
 class RazorpayPaymentController extends Controller
 {
     protected bool $isTest = false;  // true = test | false = live
-
-    private const WALLET_BONUS_PERCENT = [
-        20000 => 100,
-        50000 => 50,
-        100000 => 5,
-        200000 => 10,
-        300000 => 10,
-    ];
 
     private const QUESTION_PACKS = [
         'silver' => [
@@ -53,6 +46,29 @@ class RazorpayPaymentController extends Controller
         return new Api($key, $secret);
     }
 
+    public function walletRechargeBonuses(): JsonResponse
+    {
+        $bonuses = WalletRechargeBonus::active()
+            ->orderBy('amount')
+            ->get(['amount', 'bonus_percent'])
+            ->map(function (WalletRechargeBonus $bonus): array {
+                $bonusSubunits = $bonus->bonusSubunits();
+
+                return [
+                    'amount' => $bonus->amountSubunits() / 100,
+                    'bonus_percent' => $bonus->bonus_percent,
+                    'bonus_amount' => $bonusSubunits / 100,
+                    'credited_amount' => ($bonus->amountSubunits() + $bonusSubunits) / 100,
+                ];
+            });
+
+        return response()->json([
+            'status' => true,
+            'currency' => 'INR',
+            'data' => $bonuses,
+        ]);
+    }
+
     /** Existing INR wallet recharge order endpoint. */
     public function createOrder(Request $request): JsonResponse
     {
@@ -63,10 +79,14 @@ class RazorpayPaymentController extends Controller
         $user = $request->user();
         $amount = round((float) $validated['amount'], 2);
         $amountSubunits = (int) round($amount * 100);
-        $bonusSubunits = intdiv($amountSubunits * (self::WALLET_BONUS_PERCENT[$amountSubunits] ?? 0), 100);
         $receipt = 'wlt_' . $user->id . '_' . Str::lower(Str::random(16));
 
         try {
+            $bonus = WalletRechargeBonus::active()
+                ->where('amount', $amount)
+                ->first();
+            $bonusSubunits = $bonus?->bonusSubunits() ?? 0;
+
             $order = $this->razorpayApi()->order->create([
                 'receipt' => $receipt,
                 'amount' => $amountSubunits,

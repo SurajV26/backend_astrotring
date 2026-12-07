@@ -371,6 +371,17 @@ Route::namespace('App\Http\Controllers\Admin')
                         Route::post('update/{astrologer}', 'AiAstrologerController@postUpdate')->name('update');
                     });
 
+                Route::prefix('wallet-recharge-bonuses')
+                    ->name('wallet_recharge_bonuses.')
+                    ->group(function () {
+                        Route::get('/', 'WalletRechargeBonusController@getIndex')->name('index');
+                        Route::get('list', 'WalletRechargeBonusController@getList')->name('list');
+                        Route::get('create', 'WalletRechargeBonusController@getCreate')->name('create.index');
+                        Route::post('create', 'WalletRechargeBonusController@postCreate')->name('create');
+                        Route::get('update/{bonus}', 'WalletRechargeBonusController@getUpdate')->name('update.index');
+                        Route::post('update/{bonus}', 'WalletRechargeBonusController@postUpdate')->name('update');
+                    });
+
                 Route::prefix('astrologers')
                     ->name('astrologers.')
                     ->group(function () {
