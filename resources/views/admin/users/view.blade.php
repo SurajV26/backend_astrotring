@@ -2,6 +2,11 @@
     $dateTime = fn ($value) => $value ? \Carbon\Carbon::parse($value)->format('d M Y, h:i A') : '—';
     $money = fn ($amount) => '₹ ' . number_format($amount ?? 0, 2);
     $wallet = $user->wallet;
+    [$activityLabel, $activityColor] = match ($aiUsage['activity']) {
+        'paid' => ['Paid questions asked', 'bg-success'],
+        'free_only' => ['Free only', 'bg-info text-dark'],
+        default => ['No questions yet', 'bg-secondary'],
+    };
     $profileFields = [
         'Email' => $user->email,
         'Mobile' => $user->mobile ? trim($user->country_code . ' ' . $user->mobile) : null,
@@ -43,39 +48,33 @@
     <div class="row row-cols-2 row-cols-lg-4 g-2 mb-3">
         <div class="col">
             <div class="border rounded h-100 p-3">
-                <div class="text-muted small mb-1"><i class="bx bx-layer me-1" aria-hidden="true"></i>Tier Role</div>
-                <span class="badge {{ $aiUsage['tier'] === 'Paid' ? 'bg-primary' : 'bg-success' }}">
-                    {{ $aiUsage['tier'] }}
+                <div class="text-muted small mb-1"><i class="bx bx-layer me-1" aria-hidden="true"></i>AI Chat Activity</div>
+                <span class="badge rounded-pill fs-6 text-wrap lh-sm px-2 py-1 {{ $activityColor }}">
+                    {{ $activityLabel }}
                 </span>
             </div>
         </div>
         <div class="col">
             <div class="border rounded h-100 p-3">
-                <div class="text-muted small mb-1"><i class="bx bx-message-square-detail me-1" aria-hidden="true"></i>Free Questions Used</div>
+                <div class="text-muted small mb-1"><i class="bx bx-message-square-detail me-1" aria-hidden="true"></i>Free Questions Asked</div>
                 <div class="fw-semibold">
-                    @if ($aiUsage['free_limit'] === 0 && $aiUsage['free_used'] === 0)
-                        Disabled
-                    @elseif ($aiUsage['free_used'] > $aiUsage['free_limit'])
-                        {{ $aiUsage['free_used'] }} used
-                    @else
-                        {{ $aiUsage['free_used'] }} / {{ $aiUsage['free_limit'] }}
-                    @endif
                     @if ($aiUsage['free_used'] > 0)
-                        <i class="bx bx-check text-success" aria-hidden="true"></i>
+                        <i class="bx bx-check-circle text-success" aria-hidden="true"></i> {{ $aiUsage['free_used'] }} asked
+                    @else
+                        None asked
                     @endif
                 </div>
+                <div class="small text-muted">Current free limit {{ $aiUsage['free_limit'] }}</div>
             </div>
         </div>
         <div class="col">
             <div class="border rounded h-100 p-3">
-                <div class="text-muted small mb-1"><i class="bx bx-time-five me-1" aria-hidden="true"></i>Paid Chat</div>
+                <div class="text-muted small mb-1"><i class="bx bx-time-five me-1" aria-hidden="true"></i>Paid Questions Asked</div>
                 <div class="fw-semibold">
-                    @if ($aiUsage['paid_used'])
-                        <i class="bx bx-check-circle text-success" aria-hidden="true"></i> Used
-                    @elseif ($aiUsage['free_exhausted'])
-                        Next
+                    @if ($aiUsage['paid_questions'] > 0)
+                        <i class="bx bx-check-circle text-success" aria-hidden="true"></i> {{ $aiUsage['paid_questions'] }} asked
                     @else
-                        Not yet
+                        None asked
                     @endif
                 </div>
             </div>

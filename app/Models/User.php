@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use App\Models\AstrologerReview;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Notifications\Notifiable;
@@ -211,6 +212,22 @@ class User extends Authenticatable
     public function aiChatMessages(): HasManyThrough
     {
         return $this->hasManyThrough(AiChatMessage::class, AiChatSession::class, 'user_id', 'session_id');
+    }
+
+    public function freeAiChatQuestions(): HasManyThrough
+    {
+        return $this->aiChatMessages()->where('sender', 'user')->where('is_free', true);
+    }
+
+    public function paidAiChatQuestions(): HasManyThrough
+    {
+        return $this->aiChatMessages()
+            ->where('sender', 'user')
+            ->where('is_free', false)
+            ->where(function (Builder $query) {
+                $query->whereNotIn('model', ['', 'system', 'scope_refusal', 'language_request', 'language_translation'])
+                    ->orWhere(fn (Builder $query) => $query->whereNull('model')->where('charged_amount', '>', 0));
+            });
     }
 
     public function aiChatTransactions()
