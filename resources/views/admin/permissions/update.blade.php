@@ -35,6 +35,7 @@
             ['key' => 'zodiac_signs', 'label' => 'Zodiac Signs', 'icon' => 'fas fa-star'],
             ['key' => 'horoscopes', 'label' => 'Horoscope', 'icon' => 'fas fa-moon'],
             ['key' => 'astrologers', 'label' => 'Astrologers', 'icon' => 'fas fa-user-astronaut'],
+            ['key' => 'ai_astrologers', 'label' => 'AI Astrologers', 'icon' => 'fas fa-robot'],
             ['key' => 'users', 'label' => 'Users', 'icon' => 'fas fa-users'],
             ['key' => 'payouts', 'label' => 'Payouts', 'icon' => 'fas fa-wallet'],
             ['key' => 'blog_categories', 'label' => 'Blog Category', 'icon' => 'fas fa-layer-group'],

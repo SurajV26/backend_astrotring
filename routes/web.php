@@ -357,6 +357,18 @@ Route::namespace('App\Http\Controllers\Admin')
                         Route::post('update', 'SettingController@postUpdate')->name('update');
                     });
 
+                Route::prefix('ai_astrologers')
+                    ->name('ai_astrologers.')
+                    ->group(function () {
+                        Route::get('/', 'AiAstrologerController@getIndex')->name('index');
+                        Route::get('list', 'AiAstrologerController@getList')->name('list');
+                        Route::get('slug-preview/{astrologer?}', 'AiAstrologerController@getSlugPreview')->name('slug.preview');
+                        Route::get('create', 'AiAstrologerController@getCreate')->name('create.index');
+                        Route::post('create', 'AiAstrologerController@postCreate')->name('create');
+                        Route::get('update/{astrologer}', 'AiAstrologerController@getUpdate')->name('update.index');
+                        Route::post('update/{astrologer}', 'AiAstrologerController@postUpdate')->name('update');
+                    });
+
                 Route::prefix('astrologers')
                     ->name('astrologers.')
                     ->group(function () {
