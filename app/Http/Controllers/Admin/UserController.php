@@ -87,6 +87,13 @@ class UserController extends AdminController
 
             ->orderByDesc('id');
 
+        $list = match ($request->input('ai_activity')) {
+            'none' => $list->whereDoesntHave('freeAiChatQuestions')->whereDoesntHave('paidAiChatQuestions'),
+            'free_only' => $list->whereHas('freeAiChatQuestions')->whereDoesntHave('paidAiChatQuestions'),
+            'paid' => $list->whereHas('paidAiChatQuestions'),
+            default => $list,
+        };
+
         return \DataTables::of($list)
 
             ->addColumn('code_name', function ($row) {
@@ -112,27 +119,27 @@ class UserController extends AdminController
     {
         return $query->withCount([
             'aiChatSessions as ai_session_count',
-            'aiChatMessages as ai_free_used' => fn ($query) => $query->where('sender', 'user')->where('is_free', true),
-        ])->withSum('aiChatSessions as ai_paid_amount', 'total_amount')
-            ->withExists([
-                'aiChatTransactions as ai_has_debits' => fn ($query) => $query->where('type', 'debit')->where('amount', '>', 0),
-                'aiChatSessions as ai_has_paid_sessions' => fn ($query) => $query->where('paid_messages', '>', 0),
-            ]);
+            'freeAiChatQuestions as ai_free_used',
+            'paidAiChatQuestions as ai_paid_questions',
+        ])->withSum('aiChatSessions as ai_paid_amount', 'total_amount');
     }
 
     private function aiUsage(User $user, int $freeLimit): array
     {
         $freeUsed = (int) $user->ai_free_used;
-        $freeExhausted = $freeUsed >= $freeLimit;
-        $paidAmount = (float) $user->ai_paid_amount;
+        $paidQuestions = (int) $user->ai_paid_questions;
+        $activity = match (true) {
+            $paidQuestions > 0 => 'paid',
+            $freeUsed > 0 => 'free_only',
+            default => 'none',
+        };
 
         return [
-            'tier' => $freeExhausted ? 'Paid' : 'Free',
+            'activity' => $activity,
             'free_used' => $freeUsed,
             'free_limit' => $freeLimit,
-            'free_exhausted' => $freeExhausted,
-            'paid_used' => $paidAmount > 0 || $user->ai_has_debits || $user->ai_has_paid_sessions,
-            'paid_amount' => $paidAmount,
+            'paid_questions' => $paidQuestions,
+            'paid_amount' => (float) $user->ai_paid_amount,
             'sessions_count' => (int) $user->ai_session_count,
             'wallet_balance' => $user->wallet?->balance,
         ];

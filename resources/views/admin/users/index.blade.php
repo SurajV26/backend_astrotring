@@ -62,10 +62,10 @@
 
                 <div class="card-body">
 
-                    <div class="row">
+                    <div class="row g-3">
 
                         <!-- USER FILTER -->
-                        <div class="col">
+                        <div class="col-md-4">
 
                             <div class="form-group">
 
@@ -89,9 +89,20 @@
 
                         </div>
 
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold" for="ai_activity">AI Chat Activity</label>
+                            <select id="ai_activity" class="form-control select2-class2"
+                                data-placeholder="All AI chat activity">
+                                <option value=""></option>
+                                <option value="none">No questions yet</option>
+                                <option value="free_only">Free only</option>
+                                <option value="paid">Paid questions asked</option>
+                            </select>
+                        </div>
+
 
                         <!-- STATUS FILTER -->
-                        <div class="col">
+                        <div class="col-md-4">
 
                             <div class="form-group">
 
@@ -169,11 +180,11 @@
                                 </th>
 
                                 <th>
-                                    Tier Role
+                                    AI Chat Activity
                                 </th>
 
                                 <th>
-                                    Free/Paid
+                                    Questions Asked
                                 </th>
 
                                 <th>
@@ -500,16 +511,13 @@
                     e.preventDefault();
 
 
-                    // User
-                    $('#user_id')
-                        .val('')
-                        .trigger('change');
+                    $('#user_id, #ai_activity').val('').trigger('change.select2');
 
 
                     // Status
                     $('#status')
                         .val('1')
-                        .trigger('change');
+                        .trigger('change.select2');
 
 
                     // Date range
@@ -532,6 +540,12 @@
             | DATATABLE
             |--------------------------------------------------------------------------
             */
+
+            const activityBadges = {
+                none: { label: 'No questions yet', color: 'bg-secondary' },
+                free_only: { label: 'Free only', color: 'bg-info text-dark' },
+                paid: { label: 'Paid questions asked', color: 'bg-success' }
+            };
 
             $('#data-table').DataTable({
 
@@ -558,6 +572,8 @@
 
                         d.status =
                             $('#status').val();
+
+                        d.ai_activity = $('#ai_activity').val();
 
 
                         /*
@@ -598,15 +614,12 @@
                         searchable: false,
                         responsivePriority: 2,
                         render: function(usage) {
-                            const paid = usage.tier === 'Paid';
+                            const badge = activityBadges[usage.activity] ?? activityBadges.none;
                             const sessions = Number(usage.sessions_count);
-                            return `
-                                <span class="badge ${paid ? 'bg-primary' : 'bg-info text-dark'}">
-                                    ${paid ? 'Paid' : 'Free'}
-                                </span>
-                                <small class="d-block text-muted mt-1">
-                                    ${sessions} AI ${sessions === 1 ? 'session' : 'sessions'}
-                                </small>`;
+                            const sessionCount = sessions > 0
+                                ? `<small class="d-block mt-1 text-muted">${sessions} AI ${sessions === 1 ? 'session' : 'sessions'}</small>`
+                                : '';
+                            return `<span class="badge rounded-pill fs-6 px-2 py-1 ${badge.color}">${badge.label}</span>${sessionCount}`;
                         }
                     },
 
@@ -616,30 +629,18 @@
                         searchable: false,
                         responsivePriority: 3,
                         render: function(usage) {
-                            const freeUsed = Number(usage.free_used);
-                            const freeLimit = Number(usage.free_limit);
-                            const freeLabel = freeLimit === 0 && freeUsed === 0
-                                ? 'Disabled'
-                                : (freeUsed > freeLimit ? `${freeUsed} used` : `${freeUsed}/${freeLimit} used`);
-                            const freeIcon = freeUsed > 0
-                                ? '<i class="bx bx-check text-success fs-5 lh-1" aria-hidden="true"></i>'
-                                : '';
-                            const paidLabel = usage.paid_used ? 'Used' : (usage.free_exhausted ? 'Next' : 'Not used');
-                            const paidIcon = usage.paid_used
-                                ? '<i class="bx bx-check text-success fs-5 lh-1" aria-hidden="true"></i>'
-                                : '';
+                            return [
+                                [Number(usage.free_used), 'free'],
+                                [Number(usage.paid_questions), 'paid']
+                            ].map(function([count, kind]) {
+                                const icon = count > 0
+                                    ? '<i class="bx bx-check-circle text-success fs-5 lh-1" aria-hidden="true"></i>'
+                                    : '<i class="bx bx-minus text-muted fs-5 lh-1" aria-hidden="true"></i>';
 
-                            return `
-                                <div class="d-flex align-items-center gap-1">
-                                    <span class="fw-semibold">Free</span>
-                                    ${freeIcon}
-                                    <small class="text-muted">${freeLabel}</small>
-                                </div>
-                                <div class="d-flex align-items-center gap-1 mt-1">
-                                    <span class="fw-semibold">Paid</span>
-                                    ${paidIcon}
-                                    <small class="${paidLabel === 'Next' ? 'text-primary' : 'text-muted'}">${paidLabel}</small>
+                                return `<div class="d-flex align-items-center gap-1 ${count > 0 ? 'fw-semibold' : 'text-muted'}">
+                                    ${icon} ${count} ${kind} ${count === 1 ? 'question' : 'questions'}
                                 </div>`;
+                            }).join('');
                         }
                     },
 
@@ -798,7 +799,7 @@
             |--------------------------------------------------------------------------
             */
 
-            $('#user_id, #status').on(
+            $('#user_id, #status, #ai_activity').on(
                 'change',
                 function() {
 
