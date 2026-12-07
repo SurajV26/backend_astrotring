@@ -169,7 +169,11 @@
                                 </th>
 
                                 <th>
-                                    Username
+                                    Tier Role
+                                </th>
+
+                                <th>
+                                    Free/Paid
                                 </th>
 
                                 <th>
@@ -178,6 +182,10 @@
 
                                 <th>
                                     Mobile
+                                </th>
+
+                                <th class="text-end">
+                                    Wallet
                                 </th>
 
                                 <th>
@@ -531,6 +539,8 @@
 
                 serverSide: true,
 
+                order: [],
+
                 ajax: {
 
                     url: '{{ route('admin.users.list') }}',
@@ -577,19 +587,60 @@
 
                     {
                         data: 'code_name',
-                        name: 'code_name'
+                        name: 'name',
+                        responsivePriority: 1
                     },
 
 
-                    /*
-                    |--------------------------------------------------------------------------
-                    | USERNAME
-                    |--------------------------------------------------------------------------
-                    */
+                    {
+                        data: 'ai_usage',
+                        orderable: false,
+                        searchable: false,
+                        responsivePriority: 2,
+                        render: function(usage) {
+                            const paid = usage.tier === 'Paid';
+                            const sessions = Number(usage.sessions_count);
+                            return `
+                                <span class="badge ${paid ? 'bg-primary' : 'bg-info text-dark'}">
+                                    ${paid ? 'Paid' : 'Free'}
+                                </span>
+                                <small class="d-block text-muted mt-1">
+                                    ${sessions} AI ${sessions === 1 ? 'session' : 'sessions'}
+                                </small>`;
+                        }
+                    },
 
                     {
-                        data: 'username',
-                        name: 'username'
+                        data: 'ai_usage',
+                        orderable: false,
+                        searchable: false,
+                        responsivePriority: 3,
+                        render: function(usage) {
+                            const freeUsed = Number(usage.free_used);
+                            const freeLimit = Number(usage.free_limit);
+                            const freeLabel = freeLimit === 0 && freeUsed === 0
+                                ? 'Disabled'
+                                : (freeUsed > freeLimit ? `${freeUsed} used` : `${freeUsed}/${freeLimit} used`);
+                            const freeIcon = freeUsed > 0
+                                ? '<i class="bx bx-check text-success fs-5 lh-1" aria-hidden="true"></i>'
+                                : '';
+                            const paidLabel = usage.paid_used ? 'Used' : (usage.free_exhausted ? 'Next' : 'Not used');
+                            const paidIcon = usage.paid_used
+                                ? '<i class="bx bx-check text-success fs-5 lh-1" aria-hidden="true"></i>'
+                                : '';
+
+                            return `
+                                <div class="d-flex align-items-center gap-1">
+                                    <span class="fw-semibold">Free</span>
+                                    ${freeIcon}
+                                    <small class="text-muted">${freeLabel}</small>
+                                </div>
+                                <div class="d-flex align-items-center gap-1 mt-1">
+                                    <span class="fw-semibold">Paid</span>
+                                    ${paidIcon}
+                                    <small class="${paidLabel === 'Next' ? 'text-primary' : 'text-muted'}">${paidLabel}</small>
+                                </div>`;
+                        }
                     },
 
 
@@ -614,6 +665,21 @@
                     {
                         data: 'mobile',
                         name: 'mobile'
+                    },
+
+                    {
+                        data: 'wallet',
+                        className: 'text-end',
+                        orderable: false,
+                        searchable: false,
+                        render: function(balance, type, row) {
+                            const usage = row.ai_usage;
+                            const amount = Number(usage.paid_amount);
+                            const spent = amount > 0
+                                ? `<small class="d-block text-muted mt-1">₹${formatMoney(amount)} AI spend</small>`
+                                : '';
+                            return `<span class="fw-semibold">${usage.wallet_balance === null ? '—' : balance}</span>${spent}`;
+                        }
                     },
 
 
@@ -678,6 +744,8 @@
 
                         className: 'text-center',
 
+                        responsivePriority: 4,
+
                         orderable: false,
 
                         searchable: false,
@@ -687,7 +755,7 @@
                             return `
 
                             <a href="{{ route('admin.users.update.index') }}/${row.id}"
-                               class="btn btn-soft-info btn-sm waves-effect waves-light">
+                               class="btn btn-soft-info btn-sm waves-effect waves-light" aria-label="Edit user" title="Edit user">
 
                                 <i class="bx bx-pencil font-size-16"></i>
 
@@ -697,7 +765,7 @@
                             <a href="javascript:void(0);"
                                data-href="{{ route('admin.users.view') }}/${row.id}"
                                class="btn btn-soft-success btn-sm waves-effect waves-light open-remote-modal"
-                               data-target="#xxlRemoteModal">
+                               data-target="#xxlRemoteModal" aria-label="View user details" title="View user details">
 
                                 <i class="mdi mdi-eye font-size-16"></i>
 
@@ -707,7 +775,7 @@
                             <button type="button"
                                     class="btn btn-soft-danger btn-sm waves-effect waves-light delete-entry"
                                     data-href="{{ route('admin.users.delete') }}/${row.id}"
-                                    data-tbl="data">
+                                    data-tbl="data" aria-label="Delete user" title="Delete user">
 
                                 <i class="bx bx-trash font-size-16"></i>
 

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use App\Models\AstrologerReview;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
@@ -205,6 +206,11 @@ class User extends Authenticatable
     public function aiChatSessions()
     {
         return $this->hasMany(AiChatSession::class, 'user_id');
+    }
+
+    public function aiChatMessages(): HasManyThrough
+    {
+        return $this->hasManyThrough(AiChatMessage::class, AiChatSession::class, 'user_id', 'session_id');
     }
 
     public function aiChatTransactions()
