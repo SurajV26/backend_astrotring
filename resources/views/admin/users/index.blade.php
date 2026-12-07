@@ -4,6 +4,23 @@
     Users
 @endsection
 
+@section('style')
+    <style>
+        .users-list-table {
+            table-layout: fixed;
+            min-width: 64rem;
+        }
+
+        .users-list-table > :not(caption) > * > * {
+            padding-inline: .45rem;
+        }
+
+        .users-list-table .users-actions .btn {
+            padding-inline: .4rem;
+        }
+    </style>
+@endsection
+
 @section('content')
     <!-- PAGE TITLE -->
     <div class="row">
@@ -169,7 +186,18 @@
 
                 <div class="card-body">
 
-                    <table id="data-table" class="table table-bordered dt-responsive nowrap w-100">
+                    <table id="data-table" class="table table-bordered users-list-table w-100">
+
+                        <colgroup>
+                            <col>
+                            <col style="width: 16%;">
+                            <col style="width: 15%;">
+                            <col style="width: 14%;">
+                            <col style="width: 10%;">
+                            <col style="width: 9%;">
+                            <col style="width: 8%;">
+                            <col style="width: 12%;">
+                        </colgroup>
 
                         <thead>
 
@@ -203,7 +231,7 @@
                                     Status
                                 </th>
 
-                                <th width="100px">
+                                <th>
                                     Action
                                 </th>
 
@@ -553,6 +581,12 @@
 
                 serverSide: true,
 
+                autoWidth: false,
+                responsive: false,
+                dom: "<'row'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6'f>>" +
+                    "<'row'<'col-sm-12'<'table-responsive't>r>>" +
+                    "<'row'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
+
                 order: [],
 
                 ajax: {
@@ -604,7 +638,7 @@
                     {
                         data: 'code_name',
                         name: 'name',
-                        responsivePriority: 1
+                        className: 'text-break'
                     },
 
 
@@ -612,14 +646,13 @@
                         data: 'ai_usage',
                         orderable: false,
                         searchable: false,
-                        responsivePriority: 2,
                         render: function(usage) {
                             const badge = activityBadges[usage.activity] ?? activityBadges.none;
                             const sessions = Number(usage.sessions_count);
                             const sessionCount = sessions > 0
                                 ? `<small class="d-block mt-1 text-muted">${sessions} AI ${sessions === 1 ? 'session' : 'sessions'}</small>`
                                 : '';
-                            return `<span class="badge rounded-pill fs-6 px-2 py-1 ${badge.color}">${badge.label}</span>${sessionCount}`;
+                            return `<span class="badge rounded-pill fs-6 px-2 py-1 text-wrap ${badge.color}">${badge.label}</span>${sessionCount}`;
                         }
                     },
 
@@ -627,7 +660,6 @@
                         data: 'ai_usage',
                         orderable: false,
                         searchable: false,
-                        responsivePriority: 3,
                         render: function(usage) {
                             return [
                                 [Number(usage.free_used), 'free'],
@@ -653,7 +685,15 @@
 
                     {
                         data: 'email',
-                        name: 'email'
+                        name: 'email',
+                        createdCell: function(cell) {
+                            const email = cell.textContent;
+                            const preview = document.createElement('span');
+                            preview.className = 'd-block text-truncate';
+                            preview.textContent = email || '—';
+                            preview.title = email;
+                            cell.replaceChildren(preview);
+                        }
                     },
 
 
@@ -665,7 +705,8 @@
 
                     {
                         data: 'mobile',
-                        name: 'mobile'
+                        name: 'mobile',
+                        className: 'text-nowrap'
                     },
 
                     {
@@ -745,8 +786,6 @@
 
                         className: 'text-center',
 
-                        responsivePriority: 4,
-
                         orderable: false,
 
                         searchable: false,
@@ -754,6 +793,7 @@
                         mRender: function(data, type, row) {
 
                             return `
+                            <div class="users-actions d-inline-flex gap-1">
 
                             <a href="{{ route('admin.users.update.index') }}/${row.id}"
                                class="btn btn-soft-info btn-sm waves-effect waves-light" aria-label="Edit user" title="Edit user">
@@ -782,6 +822,7 @@
 
                             </button>
 
+                            </div>
                         `;
 
                         }
