@@ -188,50 +188,39 @@
 
                     <table id="data-table" class="table table-bordered users-list-table w-100">
 
-                        <colgroup>
-                            <col>
-                            <col style="width: 16%;">
-                            <col style="width: 15%;">
-                            <col style="width: 14%;">
-                            <col style="width: 10%;">
-                            <col style="width: 9%;">
-                            <col style="width: 8%;">
-                            <col style="width: 12%;">
-                        </colgroup>
-
                         <thead>
 
                             <tr>
 
-                                <th>
+                                <th style="width: 10%;">
                                     User Details
                                 </th>
 
-                                <th>
+                                <th style="width: 16%;">
                                     AI Chat Activity
                                 </th>
 
-                                <th>
+                                <th style="width: 15%;">
                                     Questions Asked
                                 </th>
 
-                                <th>
+                                <th style="width: 14%;">
                                     Email
                                 </th>
 
-                                <th>
+                                <th style="width: 10%;">
                                     Mobile
                                 </th>
 
-                                <th class="text-end">
+                                <th class="text-end" style="width: 9%;">
                                     Wallet
                                 </th>
 
-                                <th>
+                                <th style="width: 8%;">
                                     Status
                                 </th>
 
-                                <th>
+                                <th style="width: 12%;">
                                     Action
                                 </th>
 
