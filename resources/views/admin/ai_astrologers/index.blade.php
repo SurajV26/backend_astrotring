@@ -63,11 +63,10 @@
                     <tr>
                         <th>Image</th>
                         <th>Name</th>
-                        <th>Slug</th>
+                        <th>Expertises</th>
                         <th>Gender</th>
                         <th>Chat Price</th>
                         <th>Experience</th>
-                        <th>Education</th>
                         <th>Status</th>
                         <th class="text-center">Action</th>
                     </tr>
@@ -121,10 +120,16 @@
                         }
                     },
                     {
-                        data: 'name'
+                        data: 'name',
+                        responsivePriority: 1
                     },
                     {
-                        data: 'slug'
+                        data: 'expertise_details',
+                        defaultContent: '—',
+                        className: 'text-wrap',
+                        orderable: false,
+                        searchable: false,
+                        responsivePriority: 2
                     },
                     {
                         data: 'gender',
@@ -137,10 +142,6 @@
                     },
                     {
                         data: 'experience',
-                        defaultContent: '—'
-                    },
-                    {
-                        data: 'education',
                         defaultContent: '—'
                     },
                     {
@@ -232,11 +233,24 @@
                     const errors = xhr.responseJSON?.errors;
                     if (xhr.status === 422 && errors) {
                         Object.entries(errors).forEach(function([name, messages]) {
-                            const field = $(form.elements.namedItem(name)).addClass(
-                                'is-invalid');
+                            const chartField = /^expertises\.\d+\.relevant_chart(?:\.\d+)?$/.test(name);
+                            const fieldPath = chartField ? name.replace(/\.relevant_chart(?:\.\d+)?$/, '.relevant_chart') : name;
+                            const fieldName = fieldPath.replace(/\.([^.]+)/g, '[$1]') + (chartField ? '[]' : '');
+                            let field = $(form.elements.namedItem(fieldName));
+                            if (field.is('[type="hidden"]')) {
+                                field = field.closest('[data-expertise-row]').find('[data-expertise-name]');
+                            }
+                            if (!field.length) {
+                                formError.removeClass('d-none').text(messages[0]);
+                                return;
+                            }
+
+                            field.addClass('is-invalid');
                             const upload = field.closest('.dropify-wrapper');
-                            (upload.length ? upload : field).after($('<div>', {
-                                class: upload.length ?
+                            const select2 = field.next('.select2-container');
+                            const feedbackAnchor = upload.length ? upload : (select2.length ? select2 : field);
+                            feedbackAnchor.after($('<div>', {
+                                class: upload.length || select2.length ?
                                     'invalid-feedback d-block' :
                                     'invalid-feedback',
                                 text: messages[0]

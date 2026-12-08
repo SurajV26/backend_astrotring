@@ -75,6 +75,36 @@
                     <option value="0" @selected(!$astrologer->status)>Inactive</option>
                 </select>
             </div>
+
+            <div class="col-12">
+                <div class="border-top pt-3">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                        <h6 class="mb-0">Expertises</h6>
+                        <button type="button" class="btn btn-soft-info btn-sm" data-add-expertise>
+                            <i class="fas fa-plus" aria-hidden="true"></i> Add Expertise
+                        </button>
+                    </div>
+
+                    <datalist id="ai-astrologer-expertise-names">
+                        @foreach ($expertiseNames as $name)
+                            <option value="{{ $name }}"></option>
+                        @endforeach
+                    </datalist>
+
+                    @php($chartOptions = config('astrology.charts', []))
+                    <div class="vstack gap-2" data-expertise-rows>
+                        @forelse ($astrologer->expertises as $expertise)
+                            @include('admin.ai_astrologers.expertise_row', ['expertise' => $expertise, 'index' => $loop->index])
+                        @empty
+                            @include('admin.ai_astrologers.expertise_row', ['expertise' => null, 'index' => 0])
+                        @endforelse
+                    </div>
+
+                    <template data-expertise-template>
+                        @include('admin.ai_astrologers.expertise_row', ['expertise' => null, 'index' => '__index__'])
+                    </template>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -97,6 +127,25 @@
         let request;
 
         form.find('.dropify').dropify();
+
+        const expertiseRows = form.find('[data-expertise-rows]');
+        const expertiseTemplate = form.find('[data-expertise-template]')[0];
+        let nextExpertiseIndex = expertiseRows.children().length;
+        initSelect2Custom(expertiseRows.find('[data-expertise-charts]'), form);
+
+        form.on('click', '[data-add-expertise]', function () {
+            const row = $(expertiseTemplate.innerHTML.replaceAll('__index__', nextExpertiseIndex++));
+            row.appendTo(expertiseRows);
+            initSelect2Custom(row.find('[data-expertise-charts]'), form);
+            row.find('[data-expertise-name]').trigger('focus');
+        });
+
+        expertiseRows.on('click', '[data-remove-expertise]', function () {
+            const row = $(this).closest('[data-expertise-row]');
+            row.find('[data-expertise-charts]').select2('destroy');
+            row.remove();
+            form.find('[data-add-expertise]').trigger('focus');
+        });
 
         nameInput.on('input', function () {
             clearTimeout(timer);
