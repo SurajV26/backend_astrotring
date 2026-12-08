@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\AdminController;
 use App\Models\AiAstrologer;
+use App\Models\AiAstrologerExpertise;
 use App\Models\AiChatSetting;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -38,12 +41,21 @@ class AiAstrologerController extends AdminController
         $astrologerId = $request->integer('astrologer_id');
         $list = AiAstrologer::query()
             ->select('id', 'name', 'slug', 'gender', 'image', 'chat_price', 'experience', 'education', 'status')
+            ->with(['expertises' => fn ($query) => $query
+                ->select('id', 'ai_astrologer_id', 'name', 'relevant_chart')
+                ->orderBy('id')])
             ->when($astrologerId > 0, fn ($query) => $query->whereKey($astrologerId))
             ->when(in_array($status, ['0', '1'], true), fn ($query) => $query->where('status', $status))
             ->when($request->missing('order.0.column'), fn ($query) => $query->latest('id'));
 
         return \DataTables::of($list)
             ->editColumn('image', fn (AiAstrologer $astrologer) => $astrologer->imageUrl())
+            ->addColumn('expertise_details', fn (AiAstrologer $astrologer) => view(
+                'admin.ai_astrologers.expertise_details',
+                ['expertises' => $astrologer->expertises]
+            )->render())
+            ->removeColumn('expertises')
+            ->rawColumns(['expertise_details'])
             ->make(true);
     }
 
@@ -51,6 +63,7 @@ class AiAstrologerController extends AdminController
     {
         return view('admin.ai_astrologers.create', [
             'astrologer' => new AiAstrologer(['chat_price' => 0, 'status' => true]),
+            'expertiseNames' => $this->getExpertiseNames(),
         ]);
     }
 
@@ -87,8 +100,7 @@ class AiAstrologerController extends AdminController
 
     public function postCreate(Request $request)
     {
-        $astrologer = new AiAstrologer();
-        $this->saveAstrologer($request, $astrologer);
+        $astrologer = $this->saveAstrologer($request, new AiAstrologer());
 
         return response()->json([
             'message' => 'AI astrologer created successfully.',
@@ -98,12 +110,17 @@ class AiAstrologerController extends AdminController
 
     public function getUpdate(AiAstrologer $astrologer)
     {
-        return view('admin.ai_astrologers.update', compact('astrologer'));
+        $astrologer->load(['expertises' => fn ($query) => $query->orderBy('id')]);
+
+        return view('admin.ai_astrologers.update', [
+            'astrologer' => $astrologer,
+            'expertiseNames' => $this->getExpertiseNames(),
+        ]);
     }
 
     public function postUpdate(Request $request, AiAstrologer $astrologer)
     {
-        $this->saveAstrologer($request, $astrologer);
+        $astrologer = $this->saveAstrologer($request, $astrologer);
 
         return response()->json([
             'message' => 'AI astrologer updated successfully.',
@@ -111,7 +128,12 @@ class AiAstrologerController extends AdminController
         ]);
     }
 
-    private function saveAstrologer(Request $request, AiAstrologer $astrologer): void
+    private function getExpertiseNames()
+    {
+        return AiAstrologerExpertise::query()->where('status', true)->distinct()->orderBy('name')->pluck('name');
+    }
+
+    private function saveAstrologer(Request $request, AiAstrologer $astrologer): AiAstrologer
     {
         $attributes = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -122,12 +144,25 @@ class AiAstrologerController extends AdminController
             'education' => ['nullable', 'string', 'max:255'],
             'about' => ['nullable', 'string'],
             'status' => ['required', 'boolean'],
+            'expertises' => ['sometimes', 'array'],
+            'expertises.*' => ['array:id,name,relevant_chart,charts_present'],
+            'expertises.*.id' => $astrologer->exists
+                ? ['nullable', 'integer', 'distinct', Rule::exists('ai_astrologer_expertises', 'id')
+                    ->where('ai_astrologer_id', $astrologer->getKey())]
+                : ['prohibited'],
+            'expertises.*.name' => ['nullable', 'required_with:expertises.*.id', 'string', 'max:255'],
+            'expertises.*.charts_present' => ['sometimes', 'boolean'],
+            'expertises.*.relevant_chart' => ['sometimes', 'nullable', 'array'],
+            'expertises.*.relevant_chart.*' => ['required', 'string', Rule::in(array_keys(config('astrology.charts', [])))],
+        ], [], [
+            'expertises.*.name' => 'expertise name',
+            'expertises.*.id' => 'expertise',
+            'expertises.*.relevant_chart.*' => 'relevant chart',
         ]);
 
-        $attributes['slug'] = $this->slugForName($attributes['name'], $astrologer);
-
         $image = $attributes['image'] ?? null;
-        unset($attributes['image']);
+        $expertises = $attributes['expertises'] ?? [];
+        unset($attributes['image'], $attributes['expertises']);
 
         $imagePath = null;
         if ($image) {
@@ -140,7 +175,17 @@ class AiAstrologerController extends AdminController
         }
 
         try {
-            $astrologer->fill($attributes)->save();
+            return DB::transaction(function () use ($astrologer, $attributes, $expertises) {
+                if ($astrologer->exists) {
+                    $astrologer = AiAstrologer::lockForUpdate()->findOrFail($astrologer->getKey());
+                }
+
+                $attributes['slug'] = $this->slugForName($attributes['name'], $astrologer);
+                $astrologer->fill($attributes)->save();
+                $this->saveExpertises($astrologer, $expertises);
+
+                return $astrologer;
+            });
         } catch (\Throwable $exception) {
             if ($imagePath !== null) {
                 Storage::disk('public')->delete($imagePath);
@@ -150,16 +195,65 @@ class AiAstrologerController extends AdminController
         }
     }
 
+    private function saveExpertises(AiAstrologer $astrologer, array $expertises): void
+    {
+        foreach ($expertises as $index => $attributes) {
+            $name = $attributes['name'] ?? null;
+            $details = ['name' => $name];
+
+            if (!empty($attributes['charts_present']) || array_key_exists('relevant_chart', $attributes)) {
+                $charts = array_values(array_unique($attributes['relevant_chart'] ?? []));
+                $details['relevant_chart'] = $charts ?: null;
+            }
+
+            if ($name === null) {
+                if (!empty($details['relevant_chart'])) {
+                    throw ValidationException::withMessages(["expertises.$index.name" => 'Enter the expertise name for the selected charts.']);
+                }
+
+                continue;
+            }
+
+            if (isset($attributes['id'])) {
+                $expertise = $astrologer->expertises()->find($attributes['id']);
+                if (!$expertise) {
+                    throw ValidationException::withMessages(["expertises.$index.name" => 'This expertise is no longer linked to this astrologer.']);
+                }
+
+                $expertise->update($details);
+                continue;
+            }
+
+            $existing = $astrologer->expertises()->where('name', $name)->first();
+            if ($existing) {
+                if (!empty($details['relevant_chart']) && array_diff($details['relevant_chart'], (array) $existing->relevant_chart)) {
+                    throw ValidationException::withMessages(["expertises.$index.name" => 'Edit the existing expertise to change its charts.']);
+                }
+
+                continue;
+            }
+
+            $details['slug'] = $this->uniqueSlug($name, AiAstrologerExpertise::query(), 'expertise');
+            $astrologer->expertises()->create($details);
+        }
+    }
+
     private function slugForName(string $name, AiAstrologer $astrologer): string
     {
         if ($astrologer->name === $name) {
             return $astrologer->slug;
         }
 
-        $base = Str::slug($name) ?: 'ai-astrologer';
-        $slug = rtrim(Str::substr($base, 0, 255), '-');
         $query = AiAstrologer::query()
             ->when($astrologer->exists, fn ($query) => $query->whereKeyNot($astrologer->getKey()));
+
+        return $this->uniqueSlug($name, $query, 'ai-astrologer');
+    }
+
+    private function uniqueSlug(string $name, Builder $query, string $fallback): string
+    {
+        $base = Str::slug($name) ?: $fallback;
+        $slug = rtrim(Str::substr($base, 0, 255), '-');
 
         for ($number = 2; (clone $query)->where('slug', $slug)->exists(); $number++) {
             $suffix = '-' . $number;
