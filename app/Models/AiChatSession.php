@@ -54,6 +54,11 @@ class AiChatSession extends Model
         return $this->belongsTo(AiAstrologerExpertise::class, 'expertise_id');
     }
 
+    public function topic()
+    {
+        return $this->belongsTo(AiChatTopic::class, 'topic_id');
+    }
+
     public function messages()
     {
         return $this->hasMany(AiChatMessage::class, 'session_id');

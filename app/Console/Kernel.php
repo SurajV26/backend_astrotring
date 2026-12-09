@@ -22,7 +22,9 @@ class Kernel extends ConsoleKernel
         $schedule->command('payout:client-generate')->dailyAt('00:00');
         $schedule->command('app:delete-scheduled-files')->daily();
 
-        $schedule->command('ai-chat:process-billing')
+        // Shared hosting disables proc_open, so run billing in the scheduler process.
+        $schedule->call(fn (): bool => $this->call('ai-chat:process-billing') === 0)
+            ->name('ai-chat:process-billing')
             ->everyMinute()
             ->withoutOverlapping();
     }

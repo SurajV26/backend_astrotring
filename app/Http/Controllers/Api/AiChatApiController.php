@@ -1034,16 +1034,18 @@ class AiChatApiController extends Controller
             'total_spent' => (float) $wallet->total_spent + $amount,
         ]);
 
-        AiChatTransaction::create([
-            'user_id' => $user->id,
-            'session_id' => $session->id,
-            'message_id' => null,
-            'amount' => $amount,
-            'balance_before' => $before,
-            'balance_after' => $after,
-            'type' => 'debit',
-            'remark' => $remark . " - {$minutes} minute(s)",
-        ]);
+        for ($minute = 0; $minute < $minutes; $minute++) {
+            AiChatTransaction::create([
+                'user_id' => $user->id,
+                'session_id' => $session->id,
+                'message_id' => null,
+                'amount' => $pricePerMinute,
+                'balance_before' => round($before - $minute * $pricePerMinute, 2),
+                'balance_after' => round($before - ($minute + 1) * $pricePerMinute, 2),
+                'type' => 'debit',
+                'remark' => $remark . ' - 1 minute(s)',
+            ]);
+        }
 
         $session->update([
             'chat_billed_minutes' => (int) $session->chat_billed_minutes + $minutes,
@@ -1381,8 +1383,9 @@ class AiChatApiController extends Controller
                             $amountCharged = 0.0;
 
                             if ($minutesDue > 0) {
-                                $balance = round((float) $wallet->balance, 2);
-                                $affordable = (int) floor($balance / $price);
+                                $balanceInPaise = (int) round((float) $wallet->balance * 100);
+                                $priceInPaise = (int) round($price * 100);
+                                $affordable = intdiv($balanceInPaise, $priceInPaise);
 
                                 $minutesToCharge = min(
                                     $minutesDue,
