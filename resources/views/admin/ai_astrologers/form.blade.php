@@ -142,6 +142,10 @@
 
         expertiseRows.on('click', '[data-remove-expertise]', function () {
             const row = $(this).closest('[data-expertise-row]');
+            const id = row.find('[data-expertise-id]').val();
+            if (id) {
+                $('<input>', { type: 'hidden', name: 'removed_expertise_ids[]', value: id }).appendTo(form);
+            }
             row.find('[data-expertise-charts]').select2('destroy');
             row.remove();
             form.find('[data-add-expertise]').trigger('focus');

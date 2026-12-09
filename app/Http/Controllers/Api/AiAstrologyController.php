@@ -10,7 +10,7 @@ class AiAstrologyController extends Controller
     public function index()
     {
         $astrologers = AiAstrologer::with([
-            'expertises:id,ai_astrologer_id,name,slug'
+            'expertises' => fn ($query) => $query->where('status', true)->select('id', 'ai_astrologer_id', 'name', 'slug'),
         ])
         ->where('status', true)
         ->select(
@@ -40,7 +40,7 @@ class AiAstrologyController extends Controller
     public function show($slug)
     {
         $astrologer = AiAstrologer::with([
-            'expertises:id,ai_astrologer_id,name,slug'
+            'expertises' => fn ($query) => $query->where('status', true)->select('id', 'ai_astrologer_id', 'name', 'slug'),
         ])
         ->where('slug', $slug)
         ->where('status', true)

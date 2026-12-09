@@ -1,7 +1,7 @@
 <div class="d-flex align-items-start gap-2 border rounded p-2" data-expertise-row>
     <div class="flex-grow-1">
         @if ($expertise)
-            <input type="hidden" name="expertises[{{ $index }}][id]" value="{{ $expertise->id }}">
+            <input type="hidden" name="expertises[{{ $index }}][id]" value="{{ $expertise->id }}" data-expertise-id>
         @endif
         <input type="hidden" name="expertises[{{ $index }}][charts_present]" value="1">
         <div class="row g-2">
@@ -25,10 +25,8 @@
             </div>
         </div>
     </div>
-    @unless ($expertise)
-        <button type="button" class="btn btn-soft-danger mt-4" aria-label="Remove unsaved expertise"
-            title="Remove unsaved expertise" data-remove-expertise>
-            <i class="bx bx-trash" aria-hidden="true"></i>
-        </button>
-    @endunless
+    <button type="button" class="btn btn-soft-danger mt-4" aria-label="Remove expertise"
+        title="{{ $expertise ? 'Remove expertise on save' : 'Remove unsaved expertise' }}" data-remove-expertise>
+        <i class="bx bx-trash" aria-hidden="true"></i>
+    </button>
 </div>

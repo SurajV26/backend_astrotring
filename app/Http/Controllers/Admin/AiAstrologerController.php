@@ -42,6 +42,7 @@ class AiAstrologerController extends AdminController
         $list = AiAstrologer::query()
             ->select('id', 'name', 'slug', 'gender', 'image', 'chat_price', 'experience', 'education', 'status')
             ->with(['expertises' => fn ($query) => $query
+                ->where('status', true)
                 ->select('id', 'ai_astrologer_id', 'name', 'relevant_chart')
                 ->orderBy('id')])
             ->when($astrologerId > 0, fn ($query) => $query->whereKey($astrologerId))
@@ -110,7 +111,7 @@ class AiAstrologerController extends AdminController
 
     public function getUpdate(AiAstrologer $astrologer)
     {
-        $astrologer->load(['expertises' => fn ($query) => $query->orderBy('id')]);
+        $astrologer->load(['expertises' => fn ($query) => $query->where('status', true)->orderBy('id')]);
 
         return view('admin.ai_astrologers.update', [
             'astrologer' => $astrologer,
@@ -154,6 +155,9 @@ class AiAstrologerController extends AdminController
             'expertises.*.charts_present' => ['sometimes', 'boolean'],
             'expertises.*.relevant_chart' => ['sometimes', 'nullable', 'array'],
             'expertises.*.relevant_chart.*' => ['required', 'string', Rule::in(array_keys(config('astrology.charts', [])))],
+            'removed_expertise_ids' => $astrologer->exists ? ['sometimes', 'array'] : ['prohibited'],
+            'removed_expertise_ids.*' => ['required', 'integer', 'distinct', Rule::exists('ai_astrologer_expertises', 'id')
+                ->where('ai_astrologer_id', $astrologer->getKey())],
         ], [], [
             'expertises.*.name' => 'expertise name',
             'expertises.*.id' => 'expertise',
@@ -162,7 +166,8 @@ class AiAstrologerController extends AdminController
 
         $image = $attributes['image'] ?? null;
         $expertises = $attributes['expertises'] ?? [];
-        unset($attributes['image'], $attributes['expertises']);
+        $removedExpertiseIds = $attributes['removed_expertise_ids'] ?? [];
+        unset($attributes['image'], $attributes['expertises'], $attributes['removed_expertise_ids']);
 
         $imagePath = null;
         if ($image) {
@@ -175,13 +180,16 @@ class AiAstrologerController extends AdminController
         }
 
         try {
-            return DB::transaction(function () use ($astrologer, $attributes, $expertises) {
+            return DB::transaction(function () use ($astrologer, $attributes, $expertises, $removedExpertiseIds) {
                 if ($astrologer->exists) {
                     $astrologer = AiAstrologer::lockForUpdate()->findOrFail($astrologer->getKey());
                 }
 
                 $attributes['slug'] = $this->slugForName($attributes['name'], $astrologer);
                 $astrologer->fill($attributes)->save();
+                if ($removedExpertiseIds) {
+                    $astrologer->expertises()->whereKey($removedExpertiseIds)->update(['status' => false]);
+                }
                 $this->saveExpertises($astrologer, $expertises);
 
                 return $astrologer;
@@ -215,7 +223,7 @@ class AiAstrologerController extends AdminController
             }
 
             if (isset($attributes['id'])) {
-                $expertise = $astrologer->expertises()->find($attributes['id']);
+                $expertise = $astrologer->expertises()->where('status', true)->find($attributes['id']);
                 if (!$expertise) {
                     throw ValidationException::withMessages(["expertises.$index.name" => 'This expertise is no longer linked to this astrologer.']);
                 }
@@ -224,7 +232,7 @@ class AiAstrologerController extends AdminController
                 continue;
             }
 
-            $existing = $astrologer->expertises()->where('name', $name)->first();
+            $existing = $astrologer->expertises()->where('status', true)->where('name', $name)->first();
             if ($existing) {
                 if (!empty($details['relevant_chart']) && array_diff($details['relevant_chart'], (array) $existing->relevant_chart)) {
                     throw ValidationException::withMessages(["expertises.$index.name" => 'Edit the existing expertise to change its charts.']);
