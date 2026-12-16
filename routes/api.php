@@ -137,6 +137,11 @@ Route::post('returns/{id}/picked', [ReturnApiController::class, 'picked']);
 // Route::post('/horoscope', [HoroscopeGenerateController::class, 'generate']);
 Route::prefix('astrology')->group(function () {
 
+    Route::controller(\App\Http\Controllers\Api\PersonalAstrologyController::class)->group(function () {
+        Route::get('/birth-locations', 'locations')->middleware('throttle:40,1,astrology-birth-locations');
+        Route::post('/marriage-match', 'createGuestMatch')->middleware('throttle:6,1,guest-marriage-match');
+    });
+
     Route::post('/full-report', [HoroscopeGenerateController::class, 'fullReport']);
 
     Route::post('/daily', [HoroscopeGenerateController::class, 'daily']);
@@ -181,6 +186,17 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::prefix('user')
         ->middleware(['auth:sanctum', 'user'])
         ->group(function () {
+
+            Route::prefix('astrology')->controller(\App\Http\Controllers\Api\PersonalAstrologyController::class)->group(function () {
+                Route::get('birth-locations', 'locations')->middleware('throttle:40,1');
+                Route::get('marriage-matches', 'matches');
+                Route::get('marriage-matches/{id}', 'showMatch')->whereNumber('id');
+                Route::post('marriage-matches', 'createMatch')->middleware('throttle:6,1,marriage-match');
+                Route::get('yearly-reports', 'reports');
+                Route::get('yearly-reports/{id}', 'showReport')->whereNumber('id');
+                Route::post('yearly-reports', 'createReport')->middleware('throttle:3,1,yearly-forecast');
+                Route::post('yearly-reports/{id}/start', 'startReport')->whereNumber('id')->middleware('throttle:8,1,yearly-start');
+            });
 
             Route::get('profile', [UserApiController::class, 'profile']);
             Route::post('update', [UserApiController::class, 'update']);
