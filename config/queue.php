@@ -42,6 +42,14 @@ return [
             'after_commit' => false,
         ],
 
+        'yearly-forecasts' => [
+            'driver' => 'database',
+            'table' => 'yearly_forecast_jobs',
+            'queue' => 'yearly-forecasts',
+            'retry_after' => 480,
+            'after_commit' => false,
+        ],
+
         'beanstalkd' => [
             'driver' => 'beanstalkd',
             'host' => 'localhost',
