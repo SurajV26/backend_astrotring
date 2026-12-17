@@ -31,7 +31,7 @@ class DeepVedicReportController extends Controller
     public function index(Request $request): JsonResponse
     {
         $reports = DeepVedicReport::where('user_id', $request->user()->id)
-            ->get(['id', 'slug', 'title', 'status', 'created_at', 'updated_at']);
+            ->get(['id', 'slug', 'title', 'status', 'hindi_status', 'created_at', 'updated_at']);
         return $this->json(['reports' => $reports]);
     }
 
@@ -87,6 +87,59 @@ class DeepVedicReportController extends Controller
             });
         }
         return $this->json(['data' => $report], 202);
+    }
+
+    public function translate(Request $request, int $id): JsonResponse
+    {
+        $report = DB::transaction(function () use ($request, $id) {
+            $report = DeepVedicReport::where('user_id', $request->user()->id)->lockForUpdate()->findOrFail($id);
+            if ($report->status !== 'ready') {
+                throw ValidationException::withMessages(['report' => 'Please wait until your report is ready.']);
+            }
+            if ($report->content_hi || ($report->hindi_status === 'processing' && $report->updated_at->gt(now()->subMinutes(8)))) {
+                return [$report, false];
+            }
+            $report->update(['hindi_status' => 'processing']);
+            return [$report, true];
+        }, 3);
+        [$item, $start] = $report;
+        if ($start) {
+            app()->terminating(function () use ($id): void {
+                ignore_user_abort(true);
+                if (function_exists('set_time_limit')) set_time_limit(300);
+                $this->translateReport($id);
+            });
+        }
+        return $this->json(['data' => $item], $item->content_hi ? 200 : 202);
+    }
+
+    private function translateReport(int $id): void
+    {
+        $report = DeepVedicReport::find($id);
+        if (!$report || $report->hindi_status !== 'processing' || !$report->content || $report->content_hi) return;
+        try {
+            $response = OpenAI::chat()->create([
+                'model' => 'gpt-4.1-mini',
+                'response_format' => ['type' => 'json_object'],
+                'messages' => [
+                    ['role' => 'system', 'content' => 'Translate this Vedic astrology report to clear, natural Hindi in Devanagari. Return only JSON with exactly the same chapters array, order and keys: title, evidence, reading, guidance. Translate every sentence faithfully, including cautions and uncertainty. Do not add or remove predictions, chart facts or remedies. Preserve names and numbers.'],
+                    ['role' => 'user', 'content' => json_encode($report->content, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)],
+                ],
+            ]);
+            $content = json_decode($response->choices[0]->message->content ?? '', true);
+            if (!is_array($content) || count($content['chapters'] ?? []) !== 10) {
+                throw new \RuntimeException('Incomplete Hindi translation');
+            }
+            foreach ($content['chapters'] as $chapter) {
+                if (empty($chapter['title']) || empty($chapter['reading']) || !is_array($chapter['evidence'] ?? null) || !is_array($chapter['guidance'] ?? null)) {
+                    throw new \RuntimeException('Incomplete translated chapter');
+                }
+            }
+            $report->update(['content_hi' => $content, 'hindi_status' => 'ready']);
+        } catch (\Throwable $error) {
+            Log::error('Deep Vedic Hindi translation failed', ['report_id' => $id, 'error' => $error->getMessage()]);
+            $report->update(['hindi_status' => 'failed']);
+        }
     }
 
     private function generate(int $id): void
