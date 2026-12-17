@@ -28,7 +28,8 @@ class DeepVedicReportTest extends TestCase
             $table->softDeletes(); $table->timestamps();
         });
         foreach (['2026_07_21_165841_create_user_astrology_charts_table.php',
-            '2026_12_17_000001_create_deep_vedic_reports_table.php'] as $migration) {
+            '2026_12_17_000001_create_deep_vedic_reports_table.php',
+            '2026_12_17_000002_add_hindi_to_deep_vedic_reports.php'] as $migration) {
             (require database_path('migrations/' . $migration))->up();
         }
     }
@@ -45,9 +46,12 @@ class DeepVedicReportTest extends TestCase
             'nakshatra_name' => 'Rohini', 'd10_chart' => ['Sun' => ['sign' => 'Leo']]]);
         $chapters = array_map(fn ($i) => ['title' => "Chapter $i", 'evidence' => ['Aries ascendant'],
             'reading' => 'A chart-based reading.', 'guidance' => ['Reflect on your options.']], range(1, 10));
-        OpenAI::fake([CreateResponse::fake(['choices' => [['message' => [
-            'content' => json_encode(['chapters' => $chapters]),
-        ]]]])]);
+        $hindi = array_map(fn ($i) => ['title' => "अध्याय $i", 'evidence' => ['मेष लग्न'],
+            'reading' => 'कुंडली पर आधारित विश्लेषण।', 'guidance' => ['अपने विकल्पों पर विचार करें।']], range(1, 10));
+        OpenAI::fake([
+            CreateResponse::fake(['choices' => [['message' => ['content' => json_encode(['chapters' => $chapters])]]]]),
+            CreateResponse::fake(['choices' => [['message' => ['content' => json_encode(['chapters' => $hindi], JSON_UNESCAPED_UNICODE)]]]]),
+        ]);
 
         $first = $this->postJson($path, ['slug' => 'career-mastery'])->assertAccepted()
             ->assertJsonPath('data.chart_snapshot.ascendant', 'Aries')
@@ -56,9 +60,15 @@ class DeepVedicReportTest extends TestCase
         $this->assertDatabaseCount('deep_vedic_reports', 1);
         $this->getJson($path)->assertOk()->assertJsonPath('reports.0.slug', 'career-mastery');
         $this->getJson("$path/{$first['id']}")->assertOk()->assertJsonPath('data.id', $first['id']);
+        $this->postJson("$path/{$first['id']}/hindi")->assertAccepted();
+        $this->getJson("$path/{$first['id']}")->assertJsonPath('data.hindi_status', 'ready')
+            ->assertJsonPath('data.content_hi.chapters.0.reading', 'कुंडली पर आधारित विश्लेषण।')
+            ->assertJsonPath('data.content.chapters.0.reading', 'A chart-based reading.');
+        $this->postJson("$path/{$first['id']}/hindi")->assertOk();
 
         Sanctum::actingAs($this->account('Reader Two'));
         $this->getJson("$path/{$first['id']}")->assertNotFound();
+        $this->postJson("$path/{$first['id']}/hindi")->assertNotFound();
         $this->getJson($path)->assertOk()->assertJsonCount(0, 'reports');
     }
 
