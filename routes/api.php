@@ -192,6 +192,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
                 Route::get('marriage-matches', 'matches');
                 Route::get('marriage-matches/{id}', 'showMatch')->whereNumber('id');
                 Route::post('marriage-matches', 'createMatch')->middleware('throttle:6,1,marriage-match');
+                Route::get('deep-vedic-reports', [\App\Http\Controllers\Api\DeepVedicReportController::class, 'index']);
+                Route::get('deep-vedic-reports/{id}', [\App\Http\Controllers\Api\DeepVedicReportController::class, 'show'])->whereNumber('id');
+                Route::post('deep-vedic-reports', [\App\Http\Controllers\Api\DeepVedicReportController::class, 'create'])->middleware('throttle:3,1,deep-vedic-report');
                 Route::get('yearly-reports', 'reports');
                 Route::get('yearly-reports/{id}', 'showReport')->whereNumber('id');
                 Route::post('yearly-reports', 'createReport')->middleware('throttle:3,1,yearly-forecast');
