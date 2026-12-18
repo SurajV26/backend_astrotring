@@ -6,6 +6,7 @@
 /public/uploads/images/*
 /storage/*.key
 /vendor
+
 /vendor.zip
 .env
 .env.backup
