@@ -133,7 +133,9 @@ class PersonalAstrologyController extends Controller
         $options = $request->validate(['language' => ['sometimes', 'in:en,hi']]);
         $report = UserReport::where('user_id', $request->user()->id)->findOrFail($id);
 
-        return response()->json(['data' => $this->reportData($report, $options['language'] ?? 'en')], 200, ['Cache-Control' => 'private, no-store']);
+        $data = $this->reportData($report, $options['language'] ?? 'en');
+        if ($request->boolean('compact')) unset($data['content'], $data['transits'], $data['chart']);
+        return response()->json(['data' => $data], 200, ['Cache-Control' => 'private, no-store']);
     }
 
     public function createReport(Request $request): JsonResponse

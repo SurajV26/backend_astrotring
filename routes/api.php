@@ -136,6 +136,8 @@ Route::post('returns/{id}/picked', [ReturnApiController::class, 'picked']);
 
 // Route::post('/horoscope', [HoroscopeGenerateController::class, 'generate']);
 Route::prefix('astrology')->group(function () {
+    Route::post('marriage-match/pdf', [\App\Http\Controllers\Api\ReportPdfController::class, 'guest'])
+        ->middleware('throttle:6,1,guest-match-pdf');
 
     Route::controller(\App\Http\Controllers\Api\PersonalAstrologyController::class)->group(function () {
         Route::get('/birth-locations', 'locations')->middleware('throttle:40,1,astrology-birth-locations');
@@ -186,6 +188,13 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::prefix('user')
         ->middleware(['auth:sanctum', 'user'])
         ->group(function () {
+
+            Route::prefix('astrology')->controller(\App\Http\Controllers\Api\ReportPdfController::class)
+                ->middleware('throttle:15,1,report-pdf')->group(function () {
+                    Route::get('yearly-reports/{id}/pdf', 'yearly')->whereNumber('id');
+                    Route::get('deep-vedic-reports/{id}/pdf', 'deep')->whereNumber('id');
+                    Route::get('marriage-matches/{id}/pdf', 'marriage')->whereNumber('id');
+                });
 
             Route::prefix('astrology')->controller(\App\Http\Controllers\Api\PersonalAstrologyController::class)->group(function () {
                 Route::get('birth-locations', 'locations')->middleware('throttle:40,1');

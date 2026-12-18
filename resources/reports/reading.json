@@ -1,0 +1,610 @@
+{
+  "languages": {
+    "en": {
+      "locale": "en-IN",
+      "title": "Personalized Yearly Forecast",
+      "chart": "Birth chart",
+      "overview": "Your year at a glance",
+      "themesTitle": "Yearly themes",
+      "themes": {
+        "career": "Career and study",
+        "relationships": "Relationships",
+        "finances": "Finances",
+        "wellbeing": "Wellbeing"
+      },
+      "chartLabels": {
+        "ascendant": "Ascendant",
+        "moon_sign": "Moon sign",
+        "sun_sign": "Sun sign",
+        "nakshatra": "Nakshatra",
+        "nakshatra_pada": "Pada"
+      },
+      "transit": "Transit snapshot",
+      "focus": "Practical focus",
+      "remedies": "Personalized remedies",
+      "birth": "Birth details",
+      "preparedFor": "Prepared for",
+      "contents": "Inside your forecast",
+      "months": "January to December",
+      "source": "Astrotring",
+      "monthly": {
+        "career": "Career",
+        "business": "Business",
+        "finances": "Finances",
+        "relationships": "Relationships",
+        "wellbeing": "Health & Vitality",
+        "opportunity": "Opportunities & Peak Dates",
+        "caution": "Challenges & Caution Dates"
+      }
+    },
+    "hi": {
+      "locale": "hi-IN",
+      "title": "व्यक्तिगत वार्षिक भविष्यफल",
+      "chart": "जन्म कुंडली",
+      "overview": "वर्ष की मुख्य झलक",
+      "themesTitle": "वर्ष के प्रमुख विषय",
+      "themes": {
+        "career": "करियर और पढ़ाई",
+        "relationships": "रिश्ते",
+        "finances": "आर्थिक स्थिति",
+        "wellbeing": "स्वास्थ्य और संतुलन"
+      },
+      "chartLabels": {
+        "ascendant": "लग्न",
+        "moon_sign": "चंद्र राशि",
+        "sun_sign": "सूर्य राशि",
+        "nakshatra": "नक्षत्र",
+        "nakshatra_pada": "चरण"
+      },
+      "transit": "गोचर की स्थिति",
+      "focus": "इस महीने का सुझाव",
+      "remedies": "व्यक्तिगत उपाय",
+      "birth": "जन्म विवरण",
+      "preparedFor": "जिनके लिए तैयार किया गया",
+      "contents": "इस रिपोर्ट में",
+      "months": "जनवरी से दिसंबर",
+      "source": "Astrotring",
+      "monthly": {
+        "career": "करियर",
+        "business": "व्यवसाय",
+        "finances": "धन और बचत",
+        "relationships": "रिश्ते",
+        "wellbeing": "स्वास्थ्य और ऊर्जा",
+        "opportunity": "अवसर और प्रमुख तिथियाँ",
+        "caution": "चुनौतियाँ और सावधानी की तिथियाँ"
+      }
+    }
+  },
+  "hindiAstrology": {
+    "Aries": "मेष",
+    "Taurus": "वृषभ",
+    "Gemini": "मिथुन",
+    "Cancer": "कर्क",
+    "Leo": "सिंह",
+    "Virgo": "कन्या",
+    "Libra": "तुला",
+    "Scorpio": "वृश्चिक",
+    "Sagittarius": "धनु",
+    "Capricorn": "मकर",
+    "Aquarius": "कुंभ",
+    "Pisces": "मीन",
+    "Sun": "सूर्य",
+    "Moon": "चंद्र",
+    "Mars": "मंगल",
+    "Mercury": "बुध",
+    "Jupiter": "गुरु",
+    "Venus": "शुक्र",
+    "Saturn": "शनि",
+    "Rahu": "राहु",
+    "Ketu": "केतु",
+    "Ashwini": "अश्विनी",
+    "Bharani": "भरणी",
+    "Krittika": "कृत्तिका",
+    "Rohini": "रोहिणी",
+    "Mrigashira": "मृगशिरा",
+    "Ardra": "आर्द्रा",
+    "Punarvasu": "पुनर्वसु",
+    "Pushya": "पुष्य",
+    "Ashlesha": "आश्लेषा",
+    "Magha": "मघा",
+    "Purva Phalguni": "पूर्व फाल्गुनी",
+    "Uttara Phalguni": "उत्तर फाल्गुनी",
+    "Hasta": "हस्त",
+    "Chitra": "चित्रा",
+    "Swati": "स्वाती",
+    "Vishakha": "विशाखा",
+    "Anuradha": "अनुराधा",
+    "Jyeshtha": "ज्येष्ठा",
+    "Mula": "मूल",
+    "Moola": "मूल",
+    "Purva Ashadha": "पूर्वाषाढ़ा",
+    "Uttara Ashadha": "उत्तराषाढ़ा",
+    "Shravana": "श्रवण",
+    "Dhanishta": "धनिष्ठा",
+    "Shatabhisha": "शतभिषा",
+    "Purva Bhadrapada": "पूर्व भाद्रपद",
+    "Uttara Bhadrapada": "उत्तर भाद्रपद",
+    "Revati": "रेवती"
+  },
+  "houses": [
+    [
+      "personal priorities",
+      "निजी प्राथमिकताएँ"
+    ],
+    [
+      "income and values",
+      "आय और मूल्य"
+    ],
+    [
+      "communication",
+      "संवाद"
+    ],
+    [
+      "home life",
+      "घर परिवार"
+    ],
+    [
+      "creative work",
+      "रचनात्मक कार्य"
+    ],
+    [
+      "daily routines",
+      "दिनचर्या"
+    ],
+    [
+      "partnerships",
+      "साझेदारी"
+    ],
+    [
+      "shared commitments",
+      "साझी ज़िम्मेदारियाँ"
+    ],
+    [
+      "learning",
+      "अध्ययन"
+    ],
+    [
+      "public responsibilities",
+      "सार्वजनिक ज़िम्मेदारियाँ"
+    ],
+    [
+      "networks and gains",
+      "संपर्क और लाभ"
+    ],
+    [
+      "rest and reflection",
+      "विश्राम और आत्मचिंतन"
+    ]
+  ],
+  "subjects": {
+    "career": [
+      "Saturn",
+      "Agree on one measurable milestone with your manager before taking on another responsibility.",
+      "नई ज़िम्मेदारी लेने से पहले अपने अधिकारी से एक स्पष्ट लक्ष्य और समय तय करें।"
+    ],
+    "business": [
+      "Mercury",
+      "Confirm what a client expects in writing, including who approves changes and when the work is due.",
+      "ग्राहक से काम की सीमा, बदलाव की मंज़ूरी और समय सीमा लिखित में तय करें।"
+    ],
+    "finances": [
+      "Jupiter",
+      "Compare planned expenses with actual spending. Look closely at recurring costs before making a new commitment.",
+      "तय बजट और वास्तविक खर्च की तुलना करें। नई ज़िम्मेदारी लेने से पहले नियमित खर्च देखें।"
+    ],
+    "relationships": [
+      "Venus",
+      "Make time for a conversation about what feels supportive. Ask for one specific change and listen to your partner's priorities.",
+      "साथ बैठकर पूछें कि किस तरह का सहयोग ज़रूरी है। अपनी एक अपेक्षा बताकर साथी की बात भी सुनें।"
+    ],
+    "wellbeing": [
+      "Mars",
+      "Notice when your energy drops during the day. Leave a short break between demanding tasks and protect your usual rest time.",
+      "देखें कि दिन में कब थकान बढ़ती है। कठिन कामों के बीच थोड़ा विराम लें और आराम का समय तय रखें।"
+    ]
+  },
+  "focusByHouse": [
+    [
+      "Set one personal priority before agreeing to more work.",
+      "नया काम लेने से पहले अपनी प्राथमिकता तय करें।"
+    ],
+    [
+      "Put an upper limit on the time or money you can commit.",
+      "समय या खर्च की सीमा पहले तय करें।"
+    ],
+    [
+      "Follow up a verbal promise with a short written note.",
+      "मौखिक सहमति की लिखित पुष्टि करें।"
+    ],
+    [
+      "Check how a change in plans affects your household.",
+      "योजना बदलने से घर पर क्या असर होगा, यह देखें।"
+    ],
+    [
+      "Try a small experiment before committing to a bigger project.",
+      "बड़ी शुरुआत से पहले छोटा प्रयोग करें।"
+    ],
+    [
+      "Adjust one recurring task that keeps disrupting your schedule.",
+      "दिनचर्या में बार-बार आने वाली एक बाधा को कम करें।"
+    ],
+    [
+      "Agree on what each person will take responsibility for.",
+      "तय करें कि किसकी क्या ज़िम्मेदारी होगी।"
+    ],
+    [
+      "Review shared obligations and make a backup plan.",
+      "साझी ज़िम्मेदारियों के लिए वैकल्पिक योजना रखें।"
+    ],
+    [
+      "Ask someone experienced to review your assumptions.",
+      "अपनी योजना पर किसी अनुभवी व्यक्ति की राय लें।"
+    ],
+    [
+      "Make the expected outcome and deadline clear to everyone involved.",
+      "सभी को अपेक्षित परिणाम और समय सीमा स्पष्ट करें।"
+    ],
+    [
+      "Reconnect with someone who shares your goal.",
+      "अपने लक्ष्य से जुड़े पुराने संपर्क से बात करें।"
+    ],
+    [
+      "Leave time to finish pending work before starting something new.",
+      "नया काम शुरू करने से पहले अधूरे काम निपटाएँ।"
+    ]
+  ],
+  "hindiTitles": {
+    "career-mastery": "करियर और दशमांश विश्लेषण",
+    "business-aptitude": "व्यवसाय और उद्यमिता विश्लेषण",
+    "job-or-business": "नौकरी या अपना व्यवसाय",
+    "government-career": "सरकारी सेवा और करियर",
+    "marriage-destiny": "विवाह और नवांश विश्लेषण",
+    "romantic-blueprint": "प्रेम और संबंधों की शैली",
+    "ideal-partner": "जीवनसाथी के गुण",
+    "spousal-bond": "वैवाहिक संबंध और विकास",
+    "wealth-creation": "धन निर्माण और संसाधन",
+    "dhana-yogas": "धन योग और समृद्धि",
+    "personal-growth": "व्यक्तित्व और बौद्धिक विकास"
+  },
+  "labels": {
+    "en": {
+      "contents": "Inside your report",
+      "overview": "Your chart at a glance",
+      "personal": "Your personal reading",
+      "evidence": "What your birth chart shows",
+      "reading": "Your reading",
+      "steps": "Steps you can take",
+      "continued": "continued",
+      "fields": [
+        "Name",
+        "Birth date",
+        "Birth time",
+        "Birthplace",
+        "Ascendant",
+        "Moon sign",
+        "Sun sign",
+        "Nakshatra"
+      ]
+    },
+    "hi": {
+      "contents": "इस रिपोर्ट में",
+      "overview": "आपकी जन्म कुंडली एक नज़र में",
+      "personal": "आपका व्यक्तिगत विश्लेषण",
+      "evidence": "आपकी जन्म कुंडली क्या बताती है",
+      "reading": "आपका विश्लेषण",
+      "steps": "आप क्या कर सकते हैं",
+      "continued": "जारी",
+      "fields": [
+        "नाम",
+        "जन्म तिथि",
+        "जन्म समय",
+        "जन्म स्थान",
+        "लग्न",
+        "चंद्र राशि",
+        "सूर्य राशि",
+        "नक्षत्र"
+      ]
+    }
+  },
+  "meanings": {
+    "varna": [
+      "Varna",
+      "Values and mutual respect",
+      "Which family traditions would each of you like to keep?"
+    ],
+    "vasiya": [
+      "Vashya",
+      "Mutual influence",
+      "How will you make decisions when your preferences differ?"
+    ],
+    "gana": [
+      "Gana",
+      "Temperament",
+      "Talk about whether you prefer space or an immediate conversation after a disagreement."
+    ],
+    "dina_tara": [
+      "Dina / Tara",
+      "Birth-star alignment",
+      "Compare your daily routines and how you recharge."
+    ],
+    "yoni": [
+      "Yoni",
+      "Affection and physical comfort",
+      "Share what feels comfortable and how you communicate boundaries."
+    ],
+    "raasi_adhipathi": [
+      "Graha Maitri",
+      "Friendship between Moon-sign rulers",
+      "Which kind of support do you want on a difficult day?"
+    ],
+    "raasi_bahut": [
+      "Bhakoot",
+      "Relative positions of the Moon signs",
+      "Compare your ideas about home, work and shared expenses."
+    ],
+    "naadi": [
+      "Nadi",
+      "Traditional birth-star grouping",
+      "Discuss family expectations directly. This score cannot predict fertility or health."
+    ],
+    "mahendra": [
+      "Mahendra",
+      "Family support and growth"
+    ],
+    "vedha": [
+      "Vedha",
+      "Absence of a traditional star obstruction"
+    ],
+    "rajju": [
+      "Rajju",
+      "Different Rajju groups in the two birth stars"
+    ],
+    "sthree_dheerga": [
+      "Stree Deergha",
+      "Distance between the two birth stars"
+    ],
+    "dina": [
+      "Dina",
+      "Daily rhythm and birth stars"
+    ],
+    "raasi": [
+      "Rashi",
+      "Compatibility between the two Moon signs"
+    ]
+  },
+  "readings": {
+    "Varna": [
+      "Shared values can help you honour each other's traditions.",
+      "Family customs may differ. Decide which traditions matter most to each of you."
+    ],
+    "Vashya": [
+      "The reading favours mutual cooperation.",
+      "One partner may prefer to lead. Agree on how both voices will be heard."
+    ],
+    "Gana": [
+      "Your temperaments are traditionally considered harmonious.",
+      "Different reactions under stress deserve attention. Agree on how to pause and return to a disagreement."
+    ],
+    "Dina / Tara": [
+      "The birth-star pairing favours a shared daily rhythm.",
+      "Your rhythms may differ. Make room for both rest and time together."
+    ],
+    "Yoni": [
+      "This pairing suggests ease in expressing affection.",
+      "Discuss comfort, consent and affection without assuming identical needs."
+    ],
+    "Graha Maitri": [
+      "The Moon-sign rulers suggest ease in understanding each other.",
+      "You may approach decisions differently. Check what the other person meant before responding."
+    ],
+    "Bhakoot": [
+      "The Moon-sign relationship favours shared household goals.",
+      "A zero here flags a traditional Bhakoot Dosha. Review family priorities and shared commitments together."
+    ],
+    "Nadi": [
+      "The traditional Nadi check is satisfied.",
+      "A zero here flags Nadi Dosha in this calculation. A full chart review can examine exceptions."
+    ]
+  },
+  "words": {
+    "Kumbam": "कुंभ",
+    "Katakam": "कर्क",
+    "Dhanusu": "धनु",
+    "Kanni": "कन्या",
+    "Simmam": "सिंह",
+    "Mesham": "मेष",
+    "Rishabam": "वृषभ",
+    "Mithunam": "मिथुन",
+    "Vrichigam": "वृश्चिक",
+    "Makaram": "मकर",
+    "Meenam": "मीन",
+    "Brahmin": "ब्राह्मण",
+    "Jalachara": "जलचर",
+    "Lion": "सिंह",
+    "Sheep": "भेड़",
+    "Kshem": "क्षेम",
+    "Maddhimam": "मध्यम",
+    "Head": "सिर",
+    "Waist": "कमर",
+    "Bad": "कम मेल",
+    "Very Bad": "बहुत कम मेल",
+    "Groom": "वर",
+    "Bride": "वधू",
+    "Date of birth": "जन्म तिथि",
+    "Time of birth": "जन्म समय",
+    "Birthplace": "जन्म स्थान",
+    "Nakshatra": "नक्षत्र",
+    "Pada": "चरण",
+    "Rashi": "राशि",
+    "Sun": "सूर्य",
+    "Mars": "मंगल",
+    "Saturn": "शनि",
+    "Rahu–Ketu": "राहु–केतु",
+    "Total": "कुल",
+    "Matched": "मेल हुआ",
+    "Not matched": "मेल नहीं हुआ",
+    "Good": "अच्छा",
+    "Poor": "कम",
+    "Average": "मध्यम",
+    "Excellent": "बहुत अच्छा",
+    "Full points": "पूरे अंक",
+    "Partial match": "आंशिक मेल",
+    "No points": "शून्य अंक",
+    "Perfect": "पूर्ण मेल",
+    "Manava": "मानव",
+    "Deva": "देव",
+    "Rakshasa": "राक्षस",
+    "Janma": "जन्म",
+    "Neck": "गर्दन",
+    "Buffalo": "भैंस",
+    "Shudra": "शूद्र",
+    "Adhamam": "कम",
+    "Thulaam": "तुला"
+  },
+  "factors": {
+    "Varna": [
+      "वर्ण",
+      "मूल्य और आपसी सम्मान",
+      "दोनों की पारिवारिक परंपराओं में समानता का संकेत है।",
+      "अलग परंपराओं को साथ निभाने का तरीका चुनें।",
+      "अपने घर की कौन सी परंपराएँ आप आगे भी निभाना चाहेंगे?"
+    ],
+    "Vashya": [
+      "वश्य",
+      "एक दूसरे पर प्रभाव",
+      "मिलकर निर्णय लेने में सहजता का संकेत है।",
+      "निर्णय लेते समय दोनों की बात को बराबर महत्व दें।",
+      "राय अलग हो तो आप निर्णय कैसे लेंगे?"
+    ],
+    "Gana": [
+      "गण",
+      "स्वभाव और व्यवहार",
+      "स्वभाव में तालमेल का संकेत है।",
+      "तनाव में दोनों का व्यवहार अलग हो सकता है।",
+      "मतभेद के बाद आपको थोड़ा समय चाहिए या तुरंत बात करना पसंद है?"
+    ],
+    "Dina / Tara": [
+      "दिन / तारा",
+      "जन्म नक्षत्रों का तालमेल",
+      "दिनचर्या में सहज तालमेल का संकेत है।",
+      "आराम और साथ बिताने के समय को लेकर पसंद अलग हो सकती है।",
+      "दिन भर के काम के बाद आप किस तरह आराम करना पसंद करते हैं?"
+    ],
+    "Yoni": [
+      "योनि",
+      "स्नेह और नज़दीकी",
+      "स्नेह जताने में सहजता का संकेत है।",
+      "नज़दीकी में एक दूसरे की सहमति और सहजता का ध्यान रखें।",
+      "आपको किस तरह स्नेह जताना और पाना पसंद है?"
+    ],
+    "Graha Maitri": [
+      "ग्रह मैत्री",
+      "चंद्र राशि के स्वामियों की आपसी मैत्री",
+      "एक दूसरे की सोच समझने में सहजता का संकेत है।",
+      "फ़ैसले लेने का तरीका अलग हो सकता है। पहले एक दूसरे की बात समझें।",
+      "मुश्किल दिन में आप अपने साथी से कैसा सहयोग चाहेंगे?"
+    ],
+    "Bhakoot": [
+      "भकूट",
+      "चंद्र राशियों की आपसी स्थिति",
+      "घर और परिवार के साझा लक्ष्यों में तालमेल का संकेत है।",
+      "शून्य अंक पारंपरिक भकूट दोष का संकेत हैं। परिवार की प्राथमिकताओं पर बात करें।",
+      "घर, काम और खर्च की ज़िम्मेदारियाँ कैसे बाँटेंगे?"
+    ],
+    "Nadi": [
+      "नाड़ी",
+      "जन्म नक्षत्रों का पारंपरिक वर्गीकरण",
+      "इस गणना में नाड़ी का मिलान हुआ है।",
+      "शून्य अंक नाड़ी दोष का संकेत हैं। अपवाद समझने के लिए पूरी कुंडली देखनी होती है।",
+      "परिवार को लेकर अपनी अपेक्षाएँ साझा करें। इससे स्वास्थ्य या संतान का अनुमान नहीं लगाया जा सकता।"
+    ],
+    "Mahendra": [
+      "महेंद्र",
+      "परिवार की प्रगति और आपसी सहयोग"
+    ],
+    "Vedha": [
+      "वेध",
+      "जन्म नक्षत्रों के बीच पारंपरिक बाधा की जाँच"
+    ],
+    "Rajju": [
+      "रज्जु",
+      "दोनों के जन्म नक्षत्रों के रज्जु समूह की तुलना"
+    ],
+    "Stree Deergha": [
+      "स्त्री दीर्घ",
+      "दोनों जन्म नक्षत्रों के बीच की दूरी"
+    ],
+    "Dina": [
+      "दिन",
+      "दैनिक जीवन और नक्षत्रों का मेल"
+    ],
+    "Rashi": [
+      "राशि",
+      "दोनों की चंद्र राशियों का मेल"
+    ]
+  },
+  "planetNotes": [
+    [
+      "Sun",
+      "Respect and recognition. When a decision affects both families, ask each other whose views need to be heard.",
+      "सम्मान और पहचान। दोनों परिवारों से जुड़े निर्णय में पहले तय करें कि किन लोगों की राय लेनी है।"
+    ],
+    [
+      "Mars",
+      "How you handle strong feelings. If a conversation gets heated, decide when to pause and when to return to it.",
+      "तेज़ भावनाएँ और मतभेद। बहस बढ़ने पर थोड़ी देर रुकें और तय करें कि बात कब पूरी करेंगे।"
+    ],
+    [
+      "Saturn",
+      "Patience and shared duties. Talk about how you would divide everyday work during a busy week.",
+      "धैर्य और ज़िम्मेदारी। व्यस्त दिनों में घर के काम और देखभाल की ज़िम्मेदारियाँ कैसे बाँटेंगे?"
+    ],
+    [
+      "Rahu–Ketu",
+      "Changes and expectations. Discuss how you would handle a sudden move, a new job or a change of plans.",
+      "बदलाव और अपेक्षाएँ। नौकरी या रहने की जगह अचानक बदलने पर आप एक दूसरे की मदद कैसे करेंगे?"
+    ]
+  ],
+  "checks": {
+    "Mahendra": [
+      "How would you support each other when family duties grow?",
+      "परिवार की जिम्मेदारियाँ बढ़ने पर आप एक दूसरे की मदद कैसे करेंगे?"
+    ],
+    "Vedha": [
+      "This checks a traditional pairing of birth stars. Talk about what tends to interrupt your plans and how you can handle it together.",
+      "इसमें जन्म नक्षत्रों के बीच पारंपरिक बाधा देखी जाती है। योजनाओं में रुकावट आए तो मिलकर कैसे संभालेंगे?"
+    ],
+    "Rajju": [
+      "The body-part names describe star groups. They are symbolic and do not predict lifespan.",
+      "शरीर के अंगों के नाम नक्षत्र समूहों के प्रतीक हैं। इनसे जीवन की अवधि तय नहीं होती।"
+    ],
+    "Stree Deergha": [
+      "This compares the distance between birth stars. Ask what helps each partner feel secure at home.",
+      "इसमें नक्षत्रों के बीच की दूरी देखी जाती है। घर में सुरक्षित महसूस करने के लिए दोनों को क्या चाहिए?"
+    ],
+    "Dina": [
+      "Compare your daily schedules and choose a regular time to spend together.",
+      "अपनी दिनचर्या देखकर साथ समय बिताने की आदत बनाएं।"
+    ],
+    "Gana": [
+      "When one person needs quiet and the other wants to talk, agree on a time to reconnect.",
+      "अगर एक को शांति और दूसरे को बातचीत चाहिए तो दोबारा बात करने का समय तय करें।"
+    ],
+    "Yoni": [
+      "Ask how each of you prefers to show affection and what feels comfortable.",
+      "स्नेह जताने के तरीकों और आपसी सहजता पर खुलकर बात करें।"
+    ],
+    "Rashi": [
+      "Discuss the kind of home you want and how you will plan for shared expenses.",
+      "अपने भावी घर और साझा खर्चों की योजना पर चर्चा करें।"
+    ],
+    "Graha Maitri": [
+      "When opinions differ, try describing each other's point of view before deciding.",
+      "राय अलग हो तो निर्णय से पहले एक दूसरे का पक्ष अपने शब्दों में समझें।"
+    ],
+    "Vashya": [
+      "Choose which decisions to make together and where each person needs independence.",
+      "तय करें कि कौन से निर्णय साथ लेने हैं और कहाँ अपनी पसंद की आज़ादी चाहिए।"
+    ]
+  }
+}

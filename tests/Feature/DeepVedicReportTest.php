@@ -66,7 +66,21 @@ class DeepVedicReportTest extends TestCase
             ->assertJsonPath('data.content.chapters.0.reading', 'A chart-based reading.');
         $this->postJson("$path/{$first['id']}/hindi")->assertOk();
 
+        $url = "$path/{$first['id']}/pdf";
+        $this->getJson($url.'?language=fr')->assertUnprocessable();
+        config(['reports.pdf_workers'=>1]);
+        $busy = \Illuminate\Support\Facades\Cache::lock('reports:pdf:slot:0', 60);
+        $this->assertTrue($busy->get());
+        $this->getJson($url.'?language=en')->assertStatus(503)->assertHeader('Retry-After','3');
+        $busy->release();
+        // Shared hosting can disable child processes.
+        config(['reports.php_cli'=>false]);
+        foreach (['en','hi'] as $language) {
+            $pdf = $this->getJson($url.'?language='.$language)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF-', $pdf->getContent());
+        }
         Sanctum::actingAs($this->account('Reader Two'));
+        $this->getJson($url.'?language=hi')->assertNotFound();
         $this->getJson("$path/{$first['id']}")->assertNotFound();
         $this->postJson("$path/{$first['id']}/hindi")->assertNotFound();
         $this->getJson($path)->assertOk()->assertJsonCount(0, 'reports');

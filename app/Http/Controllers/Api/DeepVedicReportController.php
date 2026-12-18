@@ -37,7 +37,10 @@ class DeepVedicReportController extends Controller
 
     public function show(Request $request, int $id): JsonResponse
     {
-        $report = DeepVedicReport::where('user_id', $request->user()->id)->findOrFail($id);
+        $columns = $request->boolean('compact')
+            ? ['id', 'slug', 'title', 'status', 'hindi_status', 'error', 'updated_at']
+            : ['*'];
+        $report = DeepVedicReport::where('user_id', $request->user()->id)->findOrFail($id, $columns);
         return $this->json(['data' => $report]);
     }
 

@@ -111,6 +111,12 @@ class PersonalAstrologyTest extends TestCase
             ->assertJsonPath('data.chart.nakshatra', 'Rohini')->assertJsonPath('data.birth.name', 'Forecast Owner')->json('data');
         $this->getJson("$path/$id?language=hi")->assertOk()->assertJsonPath('data.stage', 'ready')
             ->assertJsonPath('data.content', $hindi)->assertJsonPath('data.id', $id);
+        foreach (['en','hi'] as $language) {
+            $pdf = $this->getJson("$path/$id/pdf?language=$language")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF-', $pdf->getContent());
+            $this->assertStringContainsString('no-store', $pdf->headers->get('Cache-Control'));
+        }
+        $this->getJson("$path/$id?compact=1")->assertJsonMissingPath('data.content')->assertJsonPath('data.stage','ready');
         $user->update(['name' => 'Updated profile name']);
 
         $this->postJson('/api/user/astrology/yearly-reports')->assertOk()->assertExactJson(['data' => $created]);
@@ -122,6 +128,7 @@ class PersonalAstrologyTest extends TestCase
         $this->withExceptionHandling();
         Sanctum::actingAs($this->account('Different User'));
         $this->getJson('/api/user/astrology/yearly-reports/' . $created['id'])->assertNotFound();
+        $this->getJson("$path/$id/pdf?language=en")->assertNotFound();
         $this->postJson("$path/$id/start")->assertNotFound();
         $this->getJson('/api/user/astrology/yearly-reports')->assertOk()->assertJsonPath('history', []);
     }
@@ -148,7 +155,10 @@ class PersonalAstrologyTest extends TestCase
             && $request['girl_birth_details']['time'] === '10:25:00' && !isset($request['boy_birth_details']['name']));
 
         $this->withExceptionHandling();
+        $url = "/api/user/astrology/marriage-matches/$id/pdf?language=en";
+        $this->getJson($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
         Sanctum::actingAs($this->account('Different Match User'));
+        $this->getJson($url)->assertNotFound();
         $this->getJson('/api/user/astrology/marriage-matches/' . $id)->assertNotFound();
     }
 
@@ -237,6 +247,9 @@ class PersonalAstrologyTest extends TestCase
             'boy' => $birth + ['name' => 'Guest One', 'user_id' => 500],
             'girl' => $birth + ['name' => 'Guest Two'],
         ])->assertOk()->assertJsonPath('data.id', null)->assertJsonPath('data.boy.name', 'Guest One')->assertJsonPath('data.girl.name', 'Guest Two');
+        $partner = ['name'=>'Guest', 'details'=>[['Birthplace','Pune']], 'dosha'=>[['Sun',0],['Mars',0],['Saturn',3],['Rahu–Ketu',1],['Total',4]]];
+        $summary = ['partners'=>[$partner,$partner], 'score'=>24,'maximum'=>36,'kootas'=>[['Varna','1 / 1','Full points']], 'porutham'=>[], 'additional'=>[]];
+        $this->postJson('/api/astrology/marriage-match/pdf?language=hi', compact('summary'))->assertOk()->assertHeader('Content-Type','application/pdf');
         $this->assertDatabaseCount('marriage_matches', 0);
         Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/marriage-match')
             && $request['boy_birth_details'] == ['date' => '1995-01-01', 'time' => '10:25:00', 'latitude' => 18.52, 'longitude' => 73.86, 'timezone' => 5.5, 'elevation' => 0]
