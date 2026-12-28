@@ -167,6 +167,9 @@ Route::prefix('astrology')->group(function () {
 */
 
 Route::middleware(['auth:sanctum'])->group(function () {
+    Route::post('report-payments/{type}/{id}/order', [\App\Http\Controllers\Api\ReportPaymentController::class, 'order'])->whereNumber('id')->middleware('throttle:10,1');
+    Route::post('report-payments/{type}/{id}/verify', [\App\Http\Controllers\Api\ReportPaymentController::class, 'verify'])->whereNumber('id')->middleware('throttle:20,1');
+
 
     // Razorpay
     Route::prefix('razorpay')->group(function () {
