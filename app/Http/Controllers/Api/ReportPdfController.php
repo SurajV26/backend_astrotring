@@ -17,6 +17,7 @@ final class ReportPdfController extends Controller
 
     public function yearly(Request $request, int $id): Response
     {
+        ReportPaymentController::requirePaid($request, 'yearly-reports', $id);
         $language = $this->language($request);
         $column = $language === 'hi' ? 'content_hi' : 'content';
         $report = UserReport::where('user_id', $request->user()->id)
@@ -31,6 +32,7 @@ final class ReportPdfController extends Controller
 
     public function deep(Request $request, int $id): Response
     {
+        ReportPaymentController::requirePaid($request, 'deep-vedic-reports', $id);
         $language = $this->language($request);
         $column = $language === 'hi' ? 'content_hi' : 'content';
         $report = DeepVedicReport::where('user_id', $request->user()->id)
@@ -47,6 +49,7 @@ final class ReportPdfController extends Controller
 
     public function marriage(Request $request, int $id): Response
     {
+        ReportPaymentController::requirePaid($request, 'marriage-matches', $id);
         $match = MarriageMatch::where('user_id', $request->user()->id)->findOrFail($id);
         return $this->matchResponse($this->language($request),
             $this->matches->account($match->boy_birth, $match->girl_birth, $match->result));
@@ -54,6 +57,7 @@ final class ReportPdfController extends Controller
 
     public function guest(Request $request): Response
     {
+        abort(401, 'Please sign in and save your match before purchasing its PDF.');
         abort_if(strlen($request->getContent()) > 65536, 413);
         $data = $request->validate(['summary'=>['required','array']]);
         return $this->matchResponse($this->language($request), $this->matches->guest($data['summary']));
