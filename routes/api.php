@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\PolicyCategoryApiController;
 use App\Http\Controllers\Api\PolicyApiController;
 use App\Http\Controllers\Api\PayoutApiController;
 use App\Http\Controllers\Api\RazorpayPaymentController;
+use App\Http\Controllers\Api\ReportPricingApiController;
 use App\Http\Controllers\Api\StoreRazorpayPaymentController;
 use App\Http\Controllers\Api\WalletApiController;
 use App\Http\Controllers\Api\StoreWalletApiController;
@@ -103,6 +104,10 @@ Route::get('blogs/{id}', [BlogApiController::class, 'show']);
 Route::get('banners', [BannerApiController::class, 'index']);
 
 Route::get('razorpay/wallet-recharge-bonuses', [RazorpayPaymentController::class, 'walletRechargeBonuses']);
+
+// Report Pricings
+Route::get('/report-pricings', [ReportPricingApiController::class, 'index']);
+Route::get('/report-pricings/{slug}', [ReportPricingApiController::class, 'show']);
 
 
 /*
