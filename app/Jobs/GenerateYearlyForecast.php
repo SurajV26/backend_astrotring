@@ -30,6 +30,8 @@ class GenerateYearlyForecast implements ShouldQueue
             return;
         }
 
+        Log::info('Yearly forecast job started', ['report_id' => $report->id, 'pid' => getmypid(),
+            'year' => $report->year, 'stage' => $report->forecast_stage, 'hindi_stage' => $report->hindi_stage]);
         if (!$report->content && UserReport::whereKey($report->id)->where('forecast_stage', 'queued')->update(['forecast_stage' => 'transits'])) {
             $progress = $this->trackMonths('writing');
             if (count($report->transit_snapshots) === 12) {
@@ -71,6 +73,7 @@ class GenerateYearlyForecast implements ShouldQueue
             return;
         }
 
+        $stage = $report->content ? $report->hindi_stage : $report->forecast_stage;
         if (!$report->content && in_array($report->forecast_stage, UserReport::ACTIVE_STAGES, true)) {
             $report->forecast_stage = 'failed';
         }
@@ -78,6 +81,7 @@ class GenerateYearlyForecast implements ShouldQueue
             $report->hindi_stage = 'failed';
         }
         $report->save();
-        Log::warning('Yearly forecast job failed', ['report_id' => $report->id, 'error_type' => $exception ? get_class($exception) : null]);
+        Log::warning('Yearly forecast job failed', ['report_id' => $report->id, 'stage' => $stage]
+            + ($exception ? \App\Services\ReportAiDiagnostics::failure($exception) : []));
     }
 }

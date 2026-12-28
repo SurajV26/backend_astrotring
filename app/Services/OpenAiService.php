@@ -9,7 +9,7 @@ class OpenAiService
 {
     public function streamForecast(array $messages, callable $progress): string
     {
-        $stream = OpenAI::chat()->createStreamed([
+        $stream = ReportAiDiagnostics::chat(isset($messages[0]['content']) && str_starts_with($messages[0]['content'], 'Translate') ? 'yearly_hi' : 'yearly_en')->createStreamed([
             'model' => 'gpt-4.1-mini',
             'messages' => $messages,
             'response_format' => ['type' => 'json_object'],

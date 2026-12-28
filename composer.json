@@ -17,6 +17,7 @@
         "openai-php/laravel": "^0.10.1",
         "phpoffice/phpspreadsheet": "^1.29",
         "razorpay/razorpay": "^2.9",
+        "setasign/fpdf": "^1.9",
         "yajra/laravel-datatables-oracle": "^10.0"
     },
     "require-dev": {

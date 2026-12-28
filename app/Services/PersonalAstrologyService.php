@@ -172,9 +172,9 @@ class PersonalAstrologyService
     public function writeForecast(int $year, array $chart, array $snapshots, callable $progress): array
     {
         $system = <<<'PROMPT'
-Write a personalized Vedic yearly forecast in plain English as JSON only. Use only the supplied natal chart and transits. Distinguish traditional interpretations from facts. No guarantees, invented scores, dashas, diagnostic claims, financial instructions or paid rituals. Each monthly date is a mid-month snapshot. Events are first observed daily sign or direction changes, not exact times. moon_windows are dates the Moon was observed eighth from natal Moon. Never invent dates or promise auspicious outcomes.
-Return overview (130 words explaining the natal pattern and arc of the year), themes (career, relationships, finances, wellbeing, each 140 words comparing specific periods), months (12 objects in order), remedies (four objects with title, practice and chart-specific reason). Each month must contain integer month, short title, text (35 words connecting two named planets and natal houses), career, business, finances, relationships, wellbeing, opportunity, caution (each a distinct 18–26 word sentence with a practical example), action (one low-risk traditional remedy with its reason). Tie opportunities and cautions to supplied dates when present. Avoid repeated generic advice. All values except month are strings within each month.
-PROMPT;
+        Write a personalized Vedic yearly forecast in plain English as JSON only. Use only the supplied natal chart and transits. Distinguish traditional interpretations from facts. No guarantees, invented scores, dashas, diagnostic claims, financial instructions or paid rituals. Each monthly date is a mid-month snapshot. Events are first observed daily sign or direction changes, not exact times. moon_windows are dates the Moon was observed eighth from natal Moon. Never invent dates or promise auspicious outcomes.
+        Return overview (130 words explaining the natal pattern and arc of the year), themes (career, relationships, finances, wellbeing, each 140 words comparing specific periods), months (12 objects in order), remedies (four objects with title, practice and chart-specific reason). Each month must contain integer month, short title, text (35 words connecting two named planets and natal houses), career, business, finances, relationships, wellbeing, opportunity, caution (each a distinct 18–26 word sentence with a practical example), action (one low-risk traditional remedy with its reason). Tie opportunities and cautions to supplied dates when present. Avoid repeated generic advice. All values except month are strings within each month.
+        PROMPT;
 
         return $this->forecastJson($system, ['year' => $year, 'chart' => $chart, 'transits' => $snapshots], true, true, $progress);
     }
@@ -206,8 +206,8 @@ PROMPT;
                 ['role' => 'system', 'content' => $system],
                 ['role' => 'user', 'content' => json_encode($input, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)],
             ], $progress);
-        } catch (\Exception $exception) {
-            Log::warning('Yearly forecast text generation failed', ['error_type' => get_class($exception)]);
+        } catch (\Throwable $exception) {
+            Log::warning('Yearly forecast text generation failed', ReportAiDiagnostics::failure($exception));
             abort(503, 'Forecast writing is temporarily unavailable. Please try again.');
         }
 
@@ -245,6 +245,11 @@ PROMPT;
             }
         }
         $validator = Validator::make(is_array($data) ? $data : [], $rules);
+        if ($validator->fails()) {
+            Log::warning('Yearly forecast validation failed', ['pid' => getmypid(), 'bytes' => strlen($result),
+                'months' => is_array($data['months'] ?? null) ? count($data['months']) : null,
+                'invalid_fields' => count($validator->failed())]);
+        }
         abort_if($validator->fails(), 502, 'The forecast was incomplete and was not saved. Please try again.');
 
         $content = $validator->validated();

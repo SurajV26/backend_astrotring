@@ -9,6 +9,7 @@ final class PdfWorker
 {
     public function run(array $input): string
     {
+        $input['fonts'] = config('reports.fonts', ['en' => 'dejavusans', 'hi' => 'freeserif']);
         // One host-wide limit across guest and signed-in exports. Locks contain no report data.
         for ($slot = 0; $slot < config('reports.pdf_workers', 2); $slot++) {
             $lock = Cache::lock('reports:pdf:slot:'.$slot, 120);
