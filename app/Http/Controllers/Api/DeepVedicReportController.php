@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
-use OpenAI\Laravel\Facades\OpenAI;
+use App\Services\ReportAiDiagnostics;
 
 class DeepVedicReportController extends Controller
 {
@@ -120,8 +120,9 @@ class DeepVedicReportController extends Controller
     {
         $report = DeepVedicReport::find($id);
         if (!$report || $report->hindi_status !== 'processing' || !$report->content || $report->content_hi) return;
+        $stage = 'request';
         try {
-            $response = OpenAI::chat()->create([
+            $response = ReportAiDiagnostics::chat('deep_hi', $id)->create([
                 'model' => 'gpt-4.1-mini',
                 'response_format' => ['type' => 'json_object'],
                 'messages' => [
@@ -129,6 +130,7 @@ class DeepVedicReportController extends Controller
                     ['role' => 'user', 'content' => json_encode($report->content, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)],
                 ],
             ]);
+            $stage = 'validate';
             $content = json_decode($response->choices[0]->message->content ?? '', true);
             if (!is_array($content) || count($content['chapters'] ?? []) !== 10) {
                 throw new \RuntimeException('Incomplete Hindi translation');
@@ -138,9 +140,10 @@ class DeepVedicReportController extends Controller
                     throw new \RuntimeException('Incomplete translated chapter');
                 }
             }
+            $stage = 'save';
             $report->update(['content_hi' => $content, 'hindi_status' => 'ready']);
         } catch (\Throwable $error) {
-            Log::error('Deep Vedic Hindi translation failed', ['report_id' => $id, 'error' => $error->getMessage()]);
+            Log::error('Deep Vedic Hindi translation failed', ['report_id' => $id, 'stage' => $stage] + ReportAiDiagnostics::failure($error));
             $report->update(['hindi_status' => 'failed']);
         }
     }
@@ -150,6 +153,7 @@ class DeepVedicReportController extends Controller
         $report = DeepVedicReport::find($id);
         if (!$report || $report->status !== 'processing') return;
         try {
+            $stage = 'request';
             $chart = $report->chart_snapshot;
             $chapters = [
                 'Chart foundations', 'Relevant houses and their lords', 'Key planets and strength',
@@ -165,10 +169,11 @@ class DeepVedicReportController extends Controller
                     'chart' => $chart,
                 ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)],
             ];
-            $response = OpenAI::chat()->create([
+            $response = ReportAiDiagnostics::chat('deep_en', $id)->create([
                 'model' => 'gpt-4.1-mini', 'messages' => $messages,
                 'response_format' => ['type' => 'json_object'],
             ]);
+            $stage = 'validate';
             $raw = $response->choices[0]->message->content ?? '';
             $content = json_decode($raw, true);
             if (!is_array($content) || count($content['chapters'] ?? []) !== 10) {
@@ -179,9 +184,10 @@ class DeepVedicReportController extends Controller
                     throw new \RuntimeException('Incomplete report chapter');
                 }
             }
+            $stage = 'save';
             $report->update(['content' => $content, 'status' => 'ready', 'error' => null]);
         } catch (\Throwable $error) {
-            Log::error('Deep Vedic report generation failed', ['report_id' => $id, 'error' => $error->getMessage()]);
+            Log::error('Deep Vedic report generation failed', ['report_id' => $id, 'stage' => $stage] + ReportAiDiagnostics::failure($error));
             $report->update(['status' => 'failed', 'error' => 'Report preparation was interrupted. Please try again.']);
         }
     }

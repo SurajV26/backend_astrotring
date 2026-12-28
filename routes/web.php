@@ -382,6 +382,18 @@ Route::namespace('App\Http\Controllers\Admin')
                         Route::post('update/{bonus}', 'WalletRechargeBonusController@postUpdate')->name('update');
                     });
 
+                Route::prefix('report_pricings')
+                    ->name('report_pricings.')
+                    ->group(function () {
+                        Route::get('/', 'ReportPricingController@getIndex')->name('index');
+                        Route::get('list', 'ReportPricingController@getList')->name('list');
+                        Route::get('create', 'ReportPricingController@getCreate')->name('create.index');
+                        Route::post('create', 'ReportPricingController@postCreate')->name('create');
+                        Route::get('update/{pricing}', 'ReportPricingController@getUpdate')->whereNumber('pricing')->name('update.index');
+                        Route::post('update/{pricing}', 'ReportPricingController@postUpdate')->whereNumber('pricing')->name('update');
+                        Route::post('delete/{pricing}', 'ReportPricingController@postDelete')->whereNumber('pricing')->name('delete');
+                    });
+
                 Route::prefix('astrologers')
                     ->name('astrologers.')
                     ->group(function () {

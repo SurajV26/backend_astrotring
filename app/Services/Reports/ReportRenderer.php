@@ -15,12 +15,13 @@ final class ReportRenderer
         $this->hi = $input['language'] === 'hi';
         $dir = dirname(__DIR__, 3).'/resources/reports';
         $this->copy = json_decode(file_get_contents("$dir/reading.json"), true, 512, JSON_THROW_ON_ERROR);
+        $font = $input['fonts'][$input['language']] ?? ($this->hi ? 'freeserif' : 'dejavusans');
         $this->pdf = new ReportDocument([
             'format' => 'A4', 'margin_top' => 35, 'margin_bottom' => 33,
             'margin_left' => 24, 'margin_right' => 24, 'margin_header' => 20, 'margin_footer' => 17,
             'tempDir' => sys_get_temp_dir().'/astrotring-'.substr(hash('sha256', $dir), 0, 12),
-            'default_font' => 'dejavusans', 'default_font_size' => 10.5,
-            'autoScriptToLang' => true, 'autoLangToFont' => true,
+            'default_font' => $font, 'default_font_size' => 10.5,
+            'autoScriptToLang' => true, 'autoLangToFont' => false,
             'allow_output_buffering' => true,
         ]);
         $this->pdf->SetAuthor('ASTROTRING.COM');
@@ -47,11 +48,7 @@ final class ReportRenderer
         $match = $input['type'] === 'marriage';
         $name = $match ? $input['boy']['name'].' - '.$input['girl']['name'] : $input['birth']['name'];
         $this->pdf->SetTitle($name.' '.$title);
-        $header = $match ? $title : $name.' · '.$title;
-        $this->pdf->SetHTMLHeader('<table style="border-spacing:0;color:#956831;font-weight:bold"><tr>'
-            .'<td style="width:32%;padding:0;border:none;background:transparent;font-size:8pt">ASTROTRING.COM</td>'
-            .'<td style="padding:0;border:none;background:transparent;text-align:right;font-size:8pt">'.$this->e(mb_strimwidth($header, 0, 68, '…')).'</td></tr></table>');
-        $this->pdf->SetHTMLFooter('<div style="text-align:right;font-size:8pt;color:#956831">{PAGENO} / {nbpg}</div>');
+
         $this->pdf->AddPage();
         $size = $match ? 50 : 68;
         $this->pdf->Image("$dir/ganesh.svg", (210-$size)/2, $match ? 35 : 41, $size, $size, 'svg');
@@ -63,7 +60,14 @@ final class ReportRenderer
             'deep' => $this->deep($input, $this->copy['labels'][$lang]),
             'marriage' => $this->marriage($input['result']),
         };
-        return $this->pdf->OutputBinaryData();
+        $source = $this->pdf->OutputBinaryData();
+        try {
+            return (new PdfPageFinisher())->finish($source, $input);
+        } catch (\Throwable $e) {
+            // Keep the report available if the optional finishing pass fails.
+            error_log('Astrotring PDF finishing failed: '.get_class($e));
+            return $source;
+        }
     }
 
     private function t(string $english, string $hindi): string
@@ -155,7 +159,7 @@ final class ReportRenderer
         $transits = array_column($data['transits'], null, 'month');
         foreach ($content['months'] as $month) {
             $n = $month['month'];
-            $this->page($months[$n-1].'  ·  '.$data['year']);
+            $this->html('<h1 style="margin-top:8mm">'.$this->e($months[$n-1].'  ·  '.$data['year']).'</h1>');
             $this->html('<h3 class="gold">'.$this->e($month['title'] ?? '').'</h3><p>'.$this->e($month['text']).'</p>');
             $transit = $transits[$n] ?? [];
             $events = [];
@@ -188,7 +192,7 @@ final class ReportRenderer
                 }
                 $rows .= '</tr>';
             }
-            $this->html('<table autosize="1.12" style="page-break-inside:avoid">'.$rows.'</table>');
+            $this->html('<table autosize="1.12">'.$rows.'</table>');
         }
         if (!empty($content['remedies'])) {
             $this->page($labels['remedies']);

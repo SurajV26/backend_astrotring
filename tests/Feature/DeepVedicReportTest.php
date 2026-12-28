@@ -79,6 +79,11 @@ class DeepVedicReportTest extends TestCase
             $pdf = $this->getJson($url.'?language='.$language)->assertOk()->assertHeader('Content-Type', 'application/pdf');
             $this->assertStringStartsWith('%PDF-', $pdf->getContent());
         }
+        // Exercise the isolated PHP process used when the host permits proc_open.
+        config(['reports.php_cli'=>PHP_BINARY]);
+        $childPdf = $this->getJson($url.'?language=en')->assertOk();
+        $this->assertStringStartsWith('%PDF-', $childPdf->getContent());
+
         Sanctum::actingAs($this->account('Reader Two'));
         $this->getJson($url.'?language=hi')->assertNotFound();
         $this->getJson("$path/{$first['id']}")->assertNotFound();

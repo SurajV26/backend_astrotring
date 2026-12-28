@@ -82,6 +82,13 @@
                         </a>
                     </li>
 
+                    <li>
+                        <a href="{{ route('admin.report_pricings.index') }}" class="waves-effect">
+                            <i class="bx bx-dollar"></i>
+                            <span>Report Pricings</span>
+                        </a>
+                    </li>
+
                     <li class="menu-title">BLOG</li>
 
                     <li>
@@ -233,6 +240,16 @@
                             <a href="{{ route('admin.wallet_recharge_bonuses.index') }}" class="waves-effect">
                                 <i class="bx bx-gift"></i>
                                 <span>Wallet Recharge Bonus</span>
+                            </a>
+                        </li>
+                    @endif
+
+                    @if ($user->isEmployee() && $user->hasAccess('report_pricings'))
+                        <li class="menu-title">Reports</li>
+                        <li>
+                            <a href="{{ route('admin.report_pricings.index') }}" class="waves-effect">
+                                <i class="bx bx-file"></i>
+                                <span>Report Pricings</span>
                             </a>
                         </li>
                     @endif
