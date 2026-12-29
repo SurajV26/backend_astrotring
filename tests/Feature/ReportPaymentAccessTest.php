@@ -14,6 +14,7 @@ class ReportPaymentAccessTest extends TestCase
         config(['database.default'=>'report_testing', 'database.connections.report_testing'=>[
             'driver'=>'sqlite', 'database'=>':memory:', 'foreign_key_constraints'=>true,
         ]]);
+        
         (require database_path('migrations/2026_12_28_000001_create_report_purchases_table.php'))->up();
     }
 
