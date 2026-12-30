@@ -9,6 +9,7 @@
 
 /vendor.zip
 .env
+.env serve
 .env.backup
 .env.production
 .phpunit.result.cache
